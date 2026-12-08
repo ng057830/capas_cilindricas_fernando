@@ -2,32 +2,40 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 /* =========================================================================
-   CONFIGURACIÓN MATEMÁTICA DE LOS DOS APARTADOS
+   CONFIGURACIÓN MATEMÁTICA DE LOS 3 EJERCICIOS (CAPAS EN Y + ARANDELAS EN X)
    ========================================================================= */
+const X_LIMIT_2A = 2 / Math.sqrt(3); // ≈ 1.154700538
+
 const CASES = {
   a: {
     id: 'a',
-    title: 'Apartado a)',
+    method: 'shells', // Giro eje Y -> Capas cilíndricas
+    axis: 'Y',
+    title: 'Ejercicio 1a',
     funcBadgeText: 'y = 2 − √x',
     a: 0,
     b: 4,
+    xMin2D: 0,
     xMax2D: 4.8,
     yMax2D: 3.2,
     defaultX0: 1.6,
     exactVol: (32 * Math.PI) / 5, // 20.10619...
     exactFracText: '32π / 5',
     h: (x) => Math.max(0, 2 - Math.sqrt(Math.max(0, x))),
-    upperBranch: (x) => 2 + Math.sqrt(Math.max(0, x)), // rama descartada punteada
+    upperBranch: (x) => 2 + Math.sqrt(Math.max(0, x)),
     camPos: new THREE.Vector3(6.2, 4.3, 6.8),
     camTarget: new THREE.Vector3(0, 0.9, 0),
     gridSize: 10
   },
   b: {
     id: 'b',
-    title: 'Apartado b)',
+    method: 'shells', // Giro eje Y -> Capas cilíndricas
+    axis: 'Y',
+    title: 'Ejercicio 1b',
     funcBadgeText: 'y = ∛x',
     a: 1,
     b: 8,
+    xMin2D: 0,
     xMax2D: 9.2,
     yMax2D: 2.7,
     defaultX0: 4.5,
@@ -38,6 +46,26 @@ const CASES = {
     camPos: new THREE.Vector3(11.8, 6.8, 12.6),
     camTarget: new THREE.Vector3(0, 1.0, 0),
     gridSize: 20
+  },
+  '2a': {
+    id: '2a',
+    method: 'washers', // Giro eje X -> Arandelas (discos perforados)
+    axis: 'X',
+    title: 'Ejercicio 2a',
+    funcBadgeText: 'f(x) = 3x² , y = 4',
+    a: -X_LIMIT_2A,
+    b: X_LIMIT_2A,
+    xMin2D: -1.6,
+    xMax2D: 1.6,
+    yMax2D: 4.8,
+    defaultX0: 0.55,
+    exactVol: (256 * Math.PI) / (5 * Math.sqrt(3)), // ≈ 92.87966...
+    exactFracText: '256√3π / 15',
+    R: () => 4,
+    r: (x) => Math.min(4, 3 * x * x),
+    camPos: new THREE.Vector3(5.6, 5.2, 8.8),
+    camTarget: new THREE.Vector3(0, 0.4, 0),
+    gridSize: 12
   }
 };
 
@@ -46,26 +74,22 @@ const CASES = {
    ========================================================================= */
 const state = {
   currentCase: 'a',
-  angleDeg: 360,        // ángulo de revolución [0, 360]
-  x0: 1.6,              // posición de la capa muestra
-  nShells: 10,          // número de capas en la suma de Riemann
+  angleDeg: 360,
+  x0: 1.6,
+  nShells: 10,
   showSolid: true,
   showSampleShell: true,
   showNShells: false,
   autoRotateCam: true,
 
-  // Animaciones activas
   animatingSweep: false,
   animatingScanX: false,
   scanDirection: 1,
 
-  // Animación de desenrollar la capa (0 = cilindro, 1 = placa rectangular)
   unrollProgress: 1,
-  animatingUnroll: false,
-  unrollDirection: 1
+  animatingUnroll: false
 };
 
-/* Formateador decimal en español */
 function fmt(num, digits = 2) {
   return num.toFixed(digits).replace('.', ',');
 }
@@ -76,13 +100,26 @@ function fmt(num, digits = 2) {
 const dom = {
   tabA: document.getElementById('tab-a'),
   tabB: document.getElementById('tab-b'),
+  tab2A: document.getElementById('tab-2a'),
+
+  methodCardTitle: document.getElementById('method-card-title'),
+  methodCardPill: document.getElementById('method-card-pill'),
+  methodCardDesc: document.getElementById('method-card-desc'),
+  formulaShellWrap: document.getElementById('formula-shell-wrap'),
+  formulaWasherWrap: document.getElementById('formula-washer-wrap'),
+
   activeCasePill: document.getElementById('active-case-pill'),
   kpiExact: document.getElementById('kpi-exact'),
   kpiExactFrac: document.getElementById('kpi-exact-frac'),
+  kpiNLabel: document.getElementById('kpi-n-label'),
   kpiRiemann: document.getElementById('kpi-riemann'),
   kpiRiemannSub: document.getElementById('kpi-riemann-sub'),
   kpiSwept: document.getElementById('kpi-swept'),
   kpiSweptSub: document.getElementById('kpi-swept-sub'),
+
+  ctrlRotTitle: document.getElementById('ctrl-rot-title'),
+  ctrlX0Title: document.getElementById('ctrl-x0-title'),
+  ctrlNTitle: document.getElementById('ctrl-n-title'),
 
   sliderAngle: document.getElementById('slider-angle'),
   lblAngle: document.getElementById('lbl-angle'),
@@ -99,18 +136,25 @@ const dom = {
 
   chkSolid: document.getElementById('chk-solid'),
   chkSampleShell: document.getElementById('chk-sample-shell'),
+  chkSampleText: document.getElementById('chk-sample-text'),
   chkNShells: document.getElementById('chk-n-shells'),
+  chkNText: document.getElementById('chk-n-text'),
   chkAutorotate: document.getElementById('chk-autorotate'),
   btnResetCam: document.getElementById('btn-reset-cam'),
 
   canvas2D: document.getElementById('canvas-2d'),
   badge2DFunc: document.getElementById('badge-2d-func'),
   overlay2DInfo: document.getElementById('overlay-2d-info'),
+  legAxis2D: document.getElementById('leg-axis-2d'),
 
   container3D: document.getElementById('container-3d'),
   overlay3DInfo: document.getElementById('overlay-3d-info'),
+  legAxis3D: document.getElementById('leg-axis-3d'),
+  legPiece3D: document.getElementById('leg-piece-3d'),
   holeIndicator: document.getElementById('hole-indicator'),
 
+  anatomyTitle: document.getElementById('anatomy-title'),
+  anatomyDesc: document.getElementById('anatomy-desc'),
   canvasUnroll: document.getElementById('canvas-unroll'),
   btnAnimateUnroll: document.getElementById('btn-animate-unroll'),
   shellLiveFormula: document.getElementById('shell-live-formula'),
@@ -118,27 +162,38 @@ const dom = {
   comparisonTable: document.getElementById('comparison-table'),
   walkthroughTitle: document.getElementById('walkthrough-title'),
   stepsCaseA: document.getElementById('steps-case-a'),
-  stepsCaseB: document.getElementById('steps-case-b')
+  stepsCaseB: document.getElementById('steps-case-b'),
+  stepsCase2A: document.getElementById('steps-case-2a')
 };
 
 /* =========================================================================
-   CÁLCULO DE LA SUMA DE RIEMANN POR CAPAS CILÍNDRICAS (PUNTO MEDIO)
+   SUMA DE RIEMANN (CAPAS CILÍNDRICAS O ARANDELAS SEGÚN EL CASO)
    ========================================================================= */
-function computeRiemannShells(cfg, n) {
+function computeRiemannPieces(cfg, n) {
   const dx = (cfg.b - cfg.a) / n;
   let sum = 0;
-  const shells = [];
+  const pieces = [];
+
   for (let i = 0; i < n; i++) {
     const xLeft = cfg.a + i * dx;
     const xRight = xLeft + dx;
     const xMid = 0.5 * (xLeft + xRight);
-    const r = xMid;
-    const h = cfg.h(xMid);
-    const dV = 2 * Math.PI * r * h * dx;
-    sum += dV;
-    shells.push({ xLeft, xRight, xMid, r, h, dx, dV });
+
+    if (cfg.method === 'shells') {
+      const r = xMid;
+      const h = cfg.h(xMid);
+      const dV = 2 * Math.PI * r * h * dx;
+      sum += dV;
+      pieces.push({ xLeft, xRight, xMid, r, h, dx, dV });
+    } else {
+      const R = cfg.R(xMid);
+      const r = cfg.r(xMid);
+      const dV = Math.PI * (R * R - r * r) * dx;
+      sum += dV;
+      pieces.push({ xLeft, xRight, xMid, R, r, dx, dV });
+    }
   }
-  return { sum, dx, shells };
+  return { sum, dx, pieces };
 }
 
 /* =========================================================================
@@ -157,17 +212,15 @@ function init3D() {
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setSize(w, h);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.localClippingEnabled = true;
   dom.container3D.appendChild(renderer.domElement);
 
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
   controls.autoRotate = state.autoRotateCam;
-  controls.autoRotateSpeed = 0.9;
+  controls.autoRotateSpeed = 0.85;
 
-  // Iluminación de estudio para apreciar volumen, concavidad y hueco interior
-  const ambient = new THREE.AmbientLight(0xffffff, 0.72);
+  const ambient = new THREE.AmbientLight(0xffffff, 0.74);
   scene.add(ambient);
 
   const dir1 = new THREE.DirectionalLight(0xffffff, 1.05);
@@ -179,7 +232,7 @@ function init3D() {
   scene.add(dir2);
 
   const dir3 = new THREE.DirectionalLight(0xfde68a, 0.35);
-  dir3.position.set(0, -10, 5);
+  dir3.position.set(0, -10, 6);
   scene.add(dir3);
 
   helpersGroup = new THREE.Group();
@@ -209,8 +262,8 @@ function clearGroup(group) {
   }
 }
 
-/* Construye un tubo hueco (corteza cilíndrica) entre rInner y rOuter con altura h y barrido phiLength */
-function createHollowCylinderGeometry(rInner, rOuter, height, phiLength, radialSegs = 64) {
+/* Geometría para CAPAS alrededor del eje Y (tubo vertical entre rInner y rOuter de altura height) */
+function createHollowCylinderY(rInner, rOuter, height, phiLength, radialSegs = 64) {
   const rIn = Math.max(0.001, rInner);
   const rOut = Math.max(rIn + 0.002, rOuter);
   const pts = [
@@ -226,8 +279,60 @@ function createHollowCylinderGeometry(rInner, rOuter, height, phiLength, radialS
   return geom;
 }
 
-/* Construye las tapas meridianas cuando el ángulo es < 360° para que el sólido se vea cerrado y macizo */
-function createProfileCapShape(cfg, samples = 50) {
+/* Geometría general de REVOLUCIÓN ALREDEDOR DEL EJE X a partir de un polígono cerrado (x, y) en el plano XY */
+function createRevolveAroundXGeometry(xyLoop, phiLength, angularSegs = 72) {
+  const segs = Math.max(8, Math.round((angularSegs * phiLength) / (Math.PI * 2)));
+  const nPts = xyLoop.length;
+  const positions = [];
+  const indices = [];
+
+  // Cuando theta = 0, el punto (x, y) está en (x, y, 0) -> ¡Coincide exacto con el plano XY vertical!
+  // Al girar ángulo theta alrededor del eje X: (x, y * cos(theta), y * sin(theta))
+  for (let s = 0; s <= segs; s++) {
+    const theta = (phiLength * s) / segs;
+    const cosT = Math.cos(theta);
+    const sinT = Math.sin(theta);
+
+    for (let p = 0; p < nPts; p++) {
+      const pt = xyLoop[p];
+      positions.push(pt.x, pt.y * cosT, pt.y * sinT);
+    }
+  }
+
+  for (let s = 0; s < segs; s++) {
+    for (let p = 0; p < nPts - 1; p++) {
+      const a = s * nPts + p;
+      const b = (s + 1) * nPts + p;
+      const c = (s + 1) * nPts + (p + 1);
+      const d = s * nPts + (p + 1);
+      indices.push(a, b, d);
+      indices.push(b, c, d);
+    }
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+/* Geometría de una ARANDELA 3D (moneda con agujero) centrada en el eje X entre xLeft y xRight, con radios rIn y rOut */
+function createWasherXGeometry(xLeft, xRight, rIn, rOut, phiLength, angularSegs = 64) {
+  const rInner = Math.max(0.001, rIn);
+  const rOuter = Math.max(rInner + 0.003, rOut);
+  const loop = [
+    { x: xLeft, y: rInner },
+    { x: xRight, y: rInner },
+    { x: xRight, y: rOuter },
+    { x: xLeft, y: rOuter },
+    { x: xLeft, y: rInner }
+  ];
+  return createRevolveAroundXGeometry(loop, phiLength, angularSegs);
+}
+
+/* Tapas planas meridianas para cerrar cortes (< 360°) */
+function createCapShapeShells(cfg, samples = 50) {
   const shape = new THREE.Shape();
   shape.moveTo(cfg.a, 0);
   shape.lineTo(cfg.b, 0);
@@ -239,57 +344,96 @@ function createProfileCapShape(cfg, samples = 50) {
   return new THREE.ShapeGeometry(shape);
 }
 
+function createCapShapeWashers(cfg, samples = 60) {
+  const shape = new THREE.Shape();
+  // Borde superior y = R(x) = 4 desde a hasta b
+  shape.moveTo(cfg.a, cfg.R(cfg.a));
+  shape.lineTo(cfg.b, cfg.R(cfg.b));
+  // Borde inferior y = r(x) = 3x² desde b de vuelta hasta a
+  for (let i = samples; i >= 0; i--) {
+    const x = cfg.a + ((cfg.b - cfg.a) * i) / samples;
+    shape.lineTo(x, cfg.r(x));
+  }
+  shape.closePath();
+  return new THREE.ShapeGeometry(shape);
+}
+
 function buildHelpers3D(cfg) {
   clearGroup(helpersGroup);
 
   const grid = new THREE.GridHelper(cfg.gridSize, cfg.gridSize, 0x334155, 0x1e293b);
-  grid.position.y = -0.005;
+  grid.position.y = cfg.axis === 'X' ? -4.2 : -0.005;
   helpersGroup.add(grid);
 
-  // Eje Y (verde brillante, eje de revolución)
-  const yHeight = cfg.id === 'a' ? 3.4 : 3.6;
-  const yAxisGeom = new THREE.CylinderGeometry(0.045, 0.045, yHeight + 0.8, 16);
-  const yAxisMat = new THREE.MeshStandardMaterial({
+  const greenAxisMat = new THREE.MeshStandardMaterial({
     color: 0x22c55e,
     emissive: 0x14532d,
     roughness: 0.3
   });
-  const yAxis = new THREE.Mesh(yAxisGeom, yAxisMat);
-  yAxis.position.y = (yHeight - 0.4) / 2;
-  helpersGroup.add(yAxis);
 
-  // Flecha superior del eje Y
-  const coneGeom = new THREE.ConeGeometry(0.13, 0.32, 20);
-  const cone = new THREE.Mesh(coneGeom, yAxisMat);
-  cone.position.y = yHeight + 0.05;
-  helpersGroup.add(cone);
+  if (cfg.axis === 'Y') {
+    // Eje Y es el eje de giro (verde brillante vertical)
+    const yHeight = 3.5;
+    const yAxis = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, yHeight + 0.8, 16), greenAxisMat);
+    yAxis.position.y = (yHeight - 0.4) / 2;
+    helpersGroup.add(yAxis);
 
-  // Anillo indicador de giro alrededor del eje Y
-  const ringTorus = new THREE.TorusGeometry(0.38, 0.025, 12, 40, Math.PI * 1.55);
-  const ringMat = new THREE.MeshBasicMaterial({ color: 0x4ade80 });
-  const ring = new THREE.Mesh(ringTorus, ringMat);
-  ring.rotation.x = Math.PI / 2;
-  ring.position.y = yHeight - 0.35;
-  helpersGroup.add(ring);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.32, 20), greenAxisMat);
+    cone.position.y = yHeight + 0.05;
+    helpersGroup.add(cone);
 
-  // Eje X positivo (referencia de la región generatriz)
-  const xLen = cfg.b + 1.2;
-  const xPoints = [new THREE.Vector3(0, 0.005, 0), new THREE.Vector3(xLen, 0.005, 0)];
-  const xGeom = new THREE.BufferGeometry().setFromPoints(xPoints);
-  const xLine = new THREE.Line(xGeom, new THREE.LineBasicMaterial({ color: 0x94a3b8 }));
-  helpersGroup.add(xLine);
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.38, 0.025, 12, 40, Math.PI * 1.55),
+      new THREE.MeshBasicMaterial({ color: 0x4ade80 })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = yHeight - 0.35;
+    helpersGroup.add(ring);
 
-  // Si es apartado b), marcamos en la base el círculo del hueco interior r = 1
-  if (cfg.a > 0) {
-    const holeRingGeom = new THREE.RingGeometry(cfg.a - 0.03, cfg.a + 0.03, 64);
-    const holeRingMat = new THREE.MeshBasicMaterial({
-      color: 0xf43f5e,
-      side: THREE.DoubleSide
-    });
-    const holeRing = new THREE.Mesh(holeRingGeom, holeRingMat);
-    holeRing.rotation.x = -Math.PI / 2;
-    holeRing.position.y = 0.01;
-    helpersGroup.add(holeRing);
+    // Eje X de referencia
+    const xLen = cfg.b + 1.2;
+    const xLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.005, 0), new THREE.Vector3(xLen, 0.005, 0)]),
+      new THREE.LineBasicMaterial({ color: 0x94a3b8 })
+    );
+    helpersGroup.add(xLine);
+
+    if (cfg.a > 0) {
+      const holeRing = new THREE.Mesh(
+        new THREE.RingGeometry(cfg.a - 0.03, cfg.a + 0.03, 64),
+        new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide })
+      );
+      holeRing.rotation.x = -Math.PI / 2;
+      holeRing.position.y = 0.01;
+      helpersGroup.add(holeRing);
+    }
+  } else {
+    // Eje X es el eje de giro (verde brillante horizontal)
+    const xTotal = 6.2;
+    const xAxis = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, xTotal, 16), greenAxisMat);
+    xAxis.rotation.z = -Math.PI / 2;
+    helpersGroup.add(xAxis);
+
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.36, 20), greenAxisMat);
+    cone.rotation.z = -Math.PI / 2;
+    cone.position.x = xTotal / 2 + 0.1;
+    helpersGroup.add(cone);
+
+    // Anillo indicador de giro alrededor del eje X
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.45, 0.028, 12, 40, Math.PI * 1.55),
+      new THREE.MeshBasicMaterial({ color: 0x4ade80 })
+    );
+    ring.rotation.y = Math.PI / 2;
+    ring.position.x = xTotal / 2 - 0.55;
+    helpersGroup.add(ring);
+
+    // Eje Y vertical de referencia en x = 0
+    const yLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -4.2, 0), new THREE.Vector3(0, 4.7, 0)]),
+      new THREE.LineBasicMaterial({ color: 0x94a3b8 })
+    );
+    helpersGroup.add(yLine);
   }
 }
 
@@ -302,172 +446,271 @@ function rebuild3DMeshes() {
   clearGroup(sampleShellGroup);
   clearGroup(profilePlaneGroup);
 
-  /* 1. Perfil plano generatriz en el semiplano XY (ángulo 0) siempre visible como referencia */
-  const baseCapGeom = createProfileCapShape(cfg, 60);
-  const basePlaneMat = new THREE.MeshBasicMaterial({
-    color: 0x60a5fa,
-    transparent: true,
-    opacity: state.angleDeg < 15 ? 0.55 : 0.22,
-    side: THREE.DoubleSide
-  });
-  const baseProfileMesh = new THREE.Mesh(baseCapGeom, basePlaneMat);
-  // Three.js LatheGeometry en phi=0 empieza en +X con rotación hacia +Z (o -Z según mano derecha):
-  // LatheGeometry: x = r * sin(phi), z = r * cos(phi). En phi=0 está en (0, y, r) -> eje +Z.
-  // Rotamos nuestro grupo de revolución -90° en Y o alineamos el perfil para que phi=0 coincida con el eje +X!
-  // En Three.js LatheGeometry: vertex = (r * sin(phi), y, r * cos(phi)).
-  // Si rotamos los meshes de Lathe rotation.y = Math.PI / 2, entonces en phi=0:
-  // x' = z = r, z' = -x = 0 -> ¡Empieza exactamente en el eje +X (plano XY) y gira alrededor de Y!
-  profilePlaneGroup.add(baseProfileMesh);
-
-  // Contorno del perfil generatriz en XY
-  const borderPts = [];
-  borderPts.push(new THREE.Vector3(cfg.a, 0, 0));
-  borderPts.push(new THREE.Vector3(cfg.b, 0, 0));
-  for (let i = 60; i >= 0; i--) {
-    const x = cfg.a + ((cfg.b - cfg.a) * i) / 60;
-    borderPts.push(new THREE.Vector3(x, cfg.h(x), 0));
-  }
-  borderPts.push(new THREE.Vector3(cfg.a, 0, 0));
-  const borderLine = new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints(borderPts),
-    new THREE.LineBasicMaterial({ color: 0x93c5fd })
-  );
-  profilePlaneGroup.add(borderLine);
-
-  /* 2. Sólido continuo de revolución */
-  if (state.showSolid && state.angleDeg > 0) {
-    const lathePts = [];
-    const samples = 64;
-    lathePts.push(new THREE.Vector2(cfg.a, 0));
-    lathePts.push(new THREE.Vector2(cfg.b, 0));
-    for (let i = samples; i >= 0; i--) {
-      const x = cfg.a + ((cfg.b - cfg.a) * i) / samples;
-      lathePts.push(new THREE.Vector2(x, cfg.h(x)));
-    }
-    lathePts.push(new THREE.Vector2(cfg.a, 0));
-
-    const segs = Math.max(12, Math.round((84 * phi) / (Math.PI * 2)));
-    const solidGeom = new THREE.LatheGeometry(lathePts, segs, 0, phi);
-    solidGeom.computeVertexNormals();
-
-    const isTransparent = state.showSampleShell || state.showNShells;
-    const solidMat = new THREE.MeshPhysicalMaterial({
-      color: 0x3b82f6,
-      roughness: 0.25,
-      metalness: 0.05,
-      clearcoat: 0.4,
+  if (cfg.method === 'shells') {
+    /* ==================== MODO CAPAS CILÍNDRICAS (EJE Y) ==================== */
+    const baseCapGeom = createCapShapeShells(cfg, 60);
+    const basePlaneMat = new THREE.MeshBasicMaterial({
+      color: 0x60a5fa,
       transparent: true,
-      opacity: isTransparent ? 0.36 : 0.84,
-      side: THREE.DoubleSide,
-      depthWrite: !isTransparent
+      opacity: state.angleDeg < 15 ? 0.55 : 0.22,
+      side: THREE.DoubleSide
     });
+    profilePlaneGroup.add(new THREE.Mesh(baseCapGeom, basePlaneMat));
 
-    const solidMesh = new THREE.Mesh(solidGeom, solidMat);
-    solidMesh.rotation.y = Math.PI / 2;
-    solidGroup.add(solidMesh);
-
-    // Si el ángulo está entre 1° y 359°, añadimos la cara de corte frontal que gira con theta
-    if (state.angleDeg < 360) {
-      const movingCapGeom = createProfileCapShape(cfg, 50);
-      const movingCapMat = new THREE.MeshStandardMaterial({
-        color: 0x60a5fa,
-        roughness: 0.35,
-        transparent: true,
-        opacity: isTransparent ? 0.55 : 0.92,
-        side: THREE.DoubleSide
-      });
-      const movingCap = new THREE.Mesh(movingCapGeom, movingCapMat);
-      // Con rotation.y = Math.PI/2 en Lathe, el ángulo phi corresponde a rotation.y = phi en un plano XY
-      movingCap.rotation.y = phi;
-      solidGroup.add(movingCap);
+    const borderPts = [new THREE.Vector3(cfg.a, 0, 0), new THREE.Vector3(cfg.b, 0, 0)];
+    for (let i = 60; i >= 0; i--) {
+      const x = cfg.a + ((cfg.b - cfg.a) * i) / 60;
+      borderPts.push(new THREE.Vector3(x, cfg.h(x), 0));
     }
-  }
+    borderPts.push(new THREE.Vector3(cfg.a, 0, 0));
+    profilePlaneGroup.add(
+      new THREE.Line(new THREE.BufferGeometry().setFromPoints(borderPts), new THREE.LineBasicMaterial({ color: 0x93c5fd }))
+    );
 
-  /* 3. Suma discreta de N capas cilíndricas (Riemann 3D) */
-  if (state.showNShells && state.angleDeg > 0) {
-    const { shells } = computeRiemannShells(cfg, state.nShells);
-    shells.forEach((sh, idx) => {
-      if (sh.h <= 0.001) return;
-      const geom = createHollowCylinderGeometry(sh.xLeft, sh.xRight, sh.h, phi, 56);
-      const hue = 0.52 + (idx / Math.max(1, state.nShells)) * 0.12;
-      const color = new THREE.Color().setHSL(hue, 0.78, 0.5);
-      const mat = new THREE.MeshStandardMaterial({
-        color,
-        roughness: 0.32,
-        metalness: 0.08,
-        transparent: true,
-        opacity: state.showSampleShell ? 0.48 : 0.86,
-        side: THREE.DoubleSide
-      });
-      const mesh = new THREE.Mesh(geom, mat);
-      mesh.rotation.y = Math.PI / 2;
-      nShellsGroup.add(mesh);
-
-      // Borde superior de cada tubo para distinguir claramente las capas concéntricas
-      const ringPts = [];
-      const rRing = sh.xRight;
-      const rSegs = Math.max(12, Math.round((48 * phi) / (Math.PI * 2)));
-      for (let k = 0; k <= rSegs; k++) {
-        const ang = (phi * k) / rSegs;
-        ringPts.push(new THREE.Vector3(rRing * Math.cos(ang), sh.h, -rRing * Math.sin(ang)));
+    if (state.showSolid && state.angleDeg > 0) {
+      const lathePts = [new THREE.Vector2(cfg.a, 0), new THREE.Vector2(cfg.b, 0)];
+      const samples = 64;
+      for (let i = samples; i >= 0; i--) {
+        const x = cfg.a + ((cfg.b - cfg.a) * i) / samples;
+        lathePts.push(new THREE.Vector2(x, cfg.h(x)));
       }
-      const ringLine = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(ringPts),
-        new THREE.LineBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.55 })
-      );
-      nShellsGroup.add(ringLine);
-    });
-  }
+      lathePts.push(new THREE.Vector2(cfg.a, 0));
 
-  /* 4. Capa cilíndrica muestra destacada en x0 */
-  if (state.showSampleShell) {
-    const span = cfg.b - cfg.a;
-    const dxVis = Math.max(span * 0.028, 0.08);
-    const rIn = Math.max(cfg.a, state.x0 - dxVis * 0.5);
-    const rOut = Math.min(cfg.b, state.x0 + dxVis * 0.5);
-    const hVal = cfg.h(state.x0);
+      const segs = Math.max(12, Math.round((84 * phi) / (Math.PI * 2)));
+      const solidGeom = new THREE.LatheGeometry(lathePts, segs, 0, phi);
+      solidGeom.computeVertexNormals();
 
-    if (hVal > 0.002 && state.angleDeg > 0) {
-      const shellGeom = createHollowCylinderGeometry(rIn, rOut, hVal, phi, 72);
-      const shellMat = new THREE.MeshStandardMaterial({
-        color: 0xf59e0b,
-        emissive: 0x78350f,
-        emissiveIntensity: 0.28,
+      const isTransparent = state.showSampleShell || state.showNShells;
+      const solidMat = new THREE.MeshPhysicalMaterial({
+        color: 0x3b82f6,
         roughness: 0.25,
-        metalness: 0.1,
+        metalness: 0.05,
+        clearcoat: 0.4,
         transparent: true,
-        opacity: 0.92,
-        side: THREE.DoubleSide
+        opacity: isTransparent ? 0.36 : 0.84,
+        side: THREE.DoubleSide,
+        depthWrite: !isTransparent
       });
-      const shellMesh = new THREE.Mesh(shellGeom, shellMat);
-      shellMesh.rotation.y = Math.PI / 2;
-      sampleShellGroup.add(shellMesh);
+      const solidMesh = new THREE.Mesh(solidGeom, solidMat);
+      solidMesh.rotation.y = Math.PI / 2;
+      solidGroup.add(solidMesh);
+
+      if (state.angleDeg < 360) {
+        const movingCap = new THREE.Mesh(
+          createCapShapeShells(cfg, 50),
+          new THREE.MeshStandardMaterial({
+            color: 0x60a5fa,
+            roughness: 0.35,
+            transparent: true,
+            opacity: isTransparent ? 0.55 : 0.92,
+            side: THREE.DoubleSide
+          })
+        );
+        movingCap.rotation.y = phi;
+        solidGroup.add(movingCap);
+      }
     }
 
-    // Franja generatriz vertical en ángulo 0 (siempre visible aunque angleDeg = 0)
-    const stripShape = new THREE.Shape();
-    stripShape.moveTo(rIn, 0);
-    stripShape.lineTo(rOut, 0);
-    stripShape.lineTo(rOut, Math.max(0.01, hVal));
-    stripShape.lineTo(rIn, Math.max(0.01, hVal));
-    stripShape.closePath();
-    const stripMesh = new THREE.Mesh(
-      new THREE.ShapeGeometry(stripShape),
-      new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide })
-    );
-    stripMesh.position.z = 0.008;
-    sampleShellGroup.add(stripMesh);
+    if (state.showNShells && state.angleDeg > 0) {
+      const { pieces } = computeRiemannPieces(cfg, state.nShells);
+      pieces.forEach((sh, idx) => {
+        if (sh.h <= 0.001) return;
+        const geom = createHollowCylinderY(sh.xLeft, sh.xRight, sh.h, phi, 56);
+        const hue = 0.52 + (idx / Math.max(1, state.nShells)) * 0.12;
+        const mat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color().setHSL(hue, 0.78, 0.5),
+          roughness: 0.32,
+          metalness: 0.08,
+          transparent: true,
+          opacity: state.showSampleShell ? 0.48 : 0.86,
+          side: THREE.DoubleSide
+        });
+        const mesh = new THREE.Mesh(geom, mat);
+        mesh.rotation.y = Math.PI / 2;
+        nShellsGroup.add(mesh);
+      });
+    }
 
-    // Línea de radio r = x0 desde el eje Y hasta la capa muestra
-    const radPts = [
-      new THREE.Vector3(0, 0.02, 0),
-      new THREE.Vector3(state.x0, 0.02, 0)
-    ];
-    const radLine = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints(radPts),
-      new THREE.LineBasicMaterial({ color: 0xfde047 })
+    if (state.showSampleShell) {
+      const span = cfg.b - cfg.a;
+      const dxVis = Math.max(span * 0.028, 0.08);
+      const rIn = Math.max(cfg.a, state.x0 - dxVis * 0.5);
+      const rOut = Math.min(cfg.b, state.x0 + dxVis * 0.5);
+      const hVal = cfg.h(state.x0);
+
+      if (hVal > 0.002 && state.angleDeg > 0) {
+        const shellMesh = new THREE.Mesh(
+          createHollowCylinderY(rIn, rOut, hVal, phi, 72),
+          new THREE.MeshStandardMaterial({
+            color: 0xf59e0b,
+            emissive: 0x78350f,
+            emissiveIntensity: 0.28,
+            roughness: 0.25,
+            metalness: 0.1,
+            transparent: true,
+            opacity: 0.92,
+            side: THREE.DoubleSide
+          })
+        );
+        shellMesh.rotation.y = Math.PI / 2;
+        sampleShellGroup.add(shellMesh);
+      }
+    }
+  } else {
+    /* ==================== MODO ARANDELAS (GIRO ALREDEDOR DEL EJE X) ==================== */
+    // 1. Perfil plano generatriz en XY (entre y = 3x² e y = 4)
+    const baseCapGeom = createCapShapeWashers(cfg, 60);
+    profilePlaneGroup.add(
+      new THREE.Mesh(
+        baseCapGeom,
+        new THREE.MeshBasicMaterial({
+          color: 0x60a5fa,
+          transparent: true,
+          opacity: state.angleDeg < 15 ? 0.6 : 0.25,
+          side: THREE.DoubleSide
+        })
+      )
     );
-    sampleShellGroup.add(radLine);
+
+    const borderPts = [
+      new THREE.Vector3(cfg.a, 4, 0),
+      new THREE.Vector3(cfg.b, 4, 0)
+    ];
+    for (let i = 60; i >= 0; i--) {
+      const x = cfg.a + ((cfg.b - cfg.a) * i) / 60;
+      borderPts.push(new THREE.Vector3(x, cfg.r(x), 0));
+    }
+    borderPts.push(new THREE.Vector3(cfg.a, 4, 0));
+    profilePlaneGroup.add(
+      new THREE.Line(new THREE.BufferGeometry().setFromPoints(borderPts), new THREE.LineBasicMaterial({ color: 0x93c5fd }))
+    );
+
+    // 2. Sólido continuo girado alrededor del eje X (exterior cilindro radio 4, interior paraboloide radio 3x²)
+    if (state.showSolid && state.angleDeg > 0) {
+      const loop = [];
+      const samples = 64;
+      loop.push({ x: cfg.a, y: 4 });
+      loop.push({ x: cfg.b, y: 4 });
+      for (let i = samples; i >= 0; i--) {
+        const x = cfg.a + ((cfg.b - cfg.a) * i) / samples;
+        loop.push({ x, y: cfg.r(x) });
+      }
+      loop.push({ x: cfg.a, y: 4 });
+
+      const solidGeom = createRevolveAroundXGeometry(loop, phi, 80);
+      const isTransparent = state.showSampleShell || state.showNShells;
+      const solidMat = new THREE.MeshPhysicalMaterial({
+        color: 0x3b82f6,
+        roughness: 0.25,
+        metalness: 0.05,
+        clearcoat: 0.35,
+        transparent: true,
+        opacity: isTransparent ? 0.34 : 0.84,
+        side: THREE.DoubleSide,
+        depthWrite: !isTransparent
+      });
+      solidGroup.add(new THREE.Mesh(solidGeom, solidMat));
+
+      // Tapa frontal que gira alrededor del eje X cuando angleDeg < 360
+      if (state.angleDeg < 360) {
+        const movingCap = new THREE.Mesh(
+          createCapShapeWashers(cfg, 50),
+          new THREE.MeshStandardMaterial({
+            color: 0x60a5fa,
+            roughness: 0.35,
+            transparent: true,
+            opacity: isTransparent ? 0.55 : 0.92,
+            side: THREE.DoubleSide
+          })
+        );
+        movingCap.rotation.x = phi;
+        solidGroup.add(movingCap);
+      }
+    }
+
+    // 3. Suma de N Arandelas apiladas a lo largo del eje X
+    if (state.showNShells && state.angleDeg > 0) {
+      const { pieces } = computeRiemannPieces(cfg, state.nShells);
+      pieces.forEach((wsh, idx) => {
+        if (wsh.R - wsh.r <= 0.005) return;
+        const geom = createWasherXGeometry(wsh.xLeft, wsh.xRight, wsh.r, wsh.R, phi, 56);
+        const hue = 0.56 + (idx / Math.max(1, state.nShells)) * 0.14;
+        const mat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color().setHSL(hue, 0.76, 0.52),
+          roughness: 0.32,
+          metalness: 0.08,
+          transparent: true,
+          opacity: state.showSampleShell ? 0.45 : 0.88,
+          side: THREE.DoubleSide
+        });
+        nShellsGroup.add(new THREE.Mesh(geom, mat));
+      });
+    }
+
+    // 4. Arandela muestra destacada en x0 (moneda naranja con agujero central r = 3x₀² y borde exterior R = 4)
+    if (state.showSampleShell) {
+      const span = cfg.b - cfg.a;
+      const dxVis = Math.max(span * 0.035, 0.075);
+      const xL = Math.max(cfg.a, state.x0 - dxVis * 0.5);
+      const xR = Math.min(cfg.b, state.x0 + dxVis * 0.5);
+      const rIn = cfg.r(state.x0);
+      const rOut = cfg.R(state.x0);
+
+      if (rOut - rIn > 0.005 && state.angleDeg > 0) {
+        const washerGeom = createWasherXGeometry(xL, xR, rIn, rOut, phi, 72);
+        const washerMat = new THREE.MeshStandardMaterial({
+          color: 0xf59e0b,
+          emissive: 0x78350f,
+          emissiveIntensity: 0.3,
+          roughness: 0.24,
+          metalness: 0.1,
+          transparent: true,
+          opacity: 0.94,
+          side: THREE.DoubleSide
+        });
+        sampleShellGroup.add(new THREE.Mesh(washerGeom, washerMat));
+
+        // Tapas laterales de la arandela si phi < 2π para que se vea sólida la moneda cortada
+        if (state.angleDeg < 360) {
+          const rectShape = new THREE.Shape();
+          rectShape.moveTo(xL, rIn);
+          rectShape.lineTo(xR, rIn);
+          rectShape.lineTo(xR, rOut);
+          rectShape.lineTo(xL, rOut);
+          rectShape.closePath();
+          const capEnd = new THREE.Mesh(
+            new THREE.ShapeGeometry(rectShape),
+            new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide })
+          );
+          capEnd.rotation.x = phi;
+          sampleShellGroup.add(capEnd);
+        }
+      }
+
+      // Franja vertical generatriz en ángulo 0 y líneas de radio R y r desde el eje X
+      const stripShape = new THREE.Shape();
+      stripShape.moveTo(xL, rIn);
+      stripShape.lineTo(xR, rIn);
+      stripShape.lineTo(xR, rOut);
+      stripShape.lineTo(xL, rOut);
+      stripShape.closePath();
+      const stripMesh = new THREE.Mesh(
+        new THREE.ShapeGeometry(stripShape),
+        new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide })
+      );
+      stripMesh.position.z = 0.01;
+      sampleShellGroup.add(stripMesh);
+
+      // Línea punteada/sólida desde el eje X (y=0) hasta y = rIn para mostrar el hueco interior r
+      const rLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(state.x0, 0, 0.02),
+          new THREE.Vector3(state.x0, rIn, 0.02)
+        ]),
+        new THREE.LineBasicMaterial({ color: 0xf43f5e })
+      );
+      sampleShellGroup.add(rLine);
+    }
   }
 }
 
@@ -479,7 +722,7 @@ function resetCameraForCase() {
 }
 
 /* =========================================================================
-   LIENZO 2D: REGIÓN PLANA XY + FRANJA VERTICAL + PARTICIÓN DE RIEMANN
+   LIENZO 2D: REGIÓN PLANA XY + FRANJA VERTICAL + RADIOS
    ========================================================================= */
 function draw2D() {
   const canvas = dom.canvas2D;
@@ -499,25 +742,28 @@ function draw2D() {
   ctx.clearRect(0, 0, W, H);
 
   const cfg = CASES[state.currentCase];
-  const pad = { left: 54, right: 26, top: 34, bottom: 42 };
+  const pad = { left: 48, right: 28, top: 34, bottom: 42 };
   const plotW = W - pad.left - pad.right;
   const plotH = H - pad.top - pad.bottom;
 
-  const toX = (x) => pad.left + (x / cfg.xMax2D) * plotW;
+  const toX = (x) => pad.left + ((x - cfg.xMin2D) / (cfg.xMax2D - cfg.xMin2D)) * plotW;
   const toY = (y) => pad.top + plotH - (y / cfg.yMax2D) * plotH;
 
-  // Cuadrícula suave
+  // Cuadrícula
   ctx.strokeStyle = '#e2e8f0';
   ctx.lineWidth = 1;
-  const xStep = cfg.id === 'a' ? 1 : 1;
-  for (let gx = 0; gx <= Math.floor(cfg.xMax2D); gx += xStep) {
+  const xStartGrid = Math.ceil(cfg.xMin2D);
+  const xEndGrid = Math.floor(cfg.xMax2D);
+  const xStep = cfg.method === 'washers' ? 0.5 : 1;
+  for (let gx = Math.ceil(cfg.xMin2D * 2) / 2; gx <= cfg.xMax2D; gx += xStep) {
     const px = toX(gx);
     ctx.beginPath();
     ctx.moveTo(px, pad.top);
     ctx.lineTo(px, pad.top + plotH);
     ctx.stroke();
   }
-  for (let gy = 0; gy <= Math.floor(cfg.yMax2D * 2) / 2; gy += 0.5) {
+  const yStep = cfg.method === 'washers' ? 1 : 0.5;
+  for (let gy = 0; gy <= cfg.yMax2D; gy += yStep) {
     const py = toY(gy);
     ctx.beginPath();
     ctx.moveTo(pad.left, py);
@@ -525,203 +771,304 @@ function draw2D() {
     ctx.stroke();
   }
 
-  // En apartado b), sombreamos suavemente la franja del hueco interior [0, 1]
-  if (cfg.a > 0) {
-    ctx.fillStyle = 'rgba(244, 63, 94, 0.07)';
-    ctx.fillRect(toX(0), pad.top, toX(cfg.a) - toX(0), plotH);
-    ctx.fillStyle = '#e11d48';
-    ctx.font = '600 11px Inter, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Hueco', (toX(0) + toX(cfg.a)) / 2, pad.top + 22);
-    ctx.fillText('r = 1', (toX(0) + toX(cfg.a)) / 2, pad.top + 36);
-  }
+  if (cfg.method === 'shells') {
+    /* ---------- DIBUJO 2D PARA CAPAS (EJERCICIOS 1a y 1b) ---------- */
+    if (cfg.a > 0) {
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.07)';
+      ctx.fillRect(toX(0), pad.top, toX(cfg.a) - toX(0), plotH);
+      ctx.fillStyle = '#e11d48';
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Hueco r=1', (toX(0) + toX(cfg.a)) / 2, pad.top + 22);
+    }
 
-  // Área de la región acotada [a, b]
-  ctx.beginPath();
-  ctx.moveTo(toX(cfg.a), toY(0));
-  const steps = 120;
-  for (let i = 0; i <= steps; i++) {
-    const xv = cfg.a + ((cfg.b - cfg.a) * i) / steps;
-    ctx.lineTo(toX(xv), toY(cfg.h(xv)));
-  }
-  ctx.lineTo(toX(cfg.b), toY(0));
-  ctx.closePath();
-  ctx.fillStyle = 'rgba(37, 99, 235, 0.16)';
-  ctx.fill();
-
-  // Rectángulos de la partición en N franjas (Riemann)
-  const { shells, dx } = computeRiemannShells(cfg, state.nShells);
-  shells.forEach((sh) => {
-    const x1 = toX(sh.xLeft);
-    const x2 = toX(sh.xRight);
-    const yTop = toY(sh.h);
-    const yZero = toY(0);
-    ctx.fillStyle = state.showNShells ? 'rgba(13, 148, 136, 0.24)' : 'rgba(148, 163, 184, 0.14)';
-    ctx.strokeStyle = state.showNShells ? 'rgba(13, 148, 136, 0.65)' : 'rgba(100, 116, 139, 0.35)';
-    ctx.lineWidth = 1;
-    ctx.fillRect(x1, yTop, Math.max(1, x2 - x1), yZero - yTop);
-    ctx.strokeRect(x1, yTop, Math.max(1, x2 - x1), yZero - yTop);
-  });
-
-  // En apartado a), dibujamos la rama superior y = 2 + sqrt(x) punteada para conectar con el Paso 1
-  if (cfg.upperBranch) {
-    ctx.save();
-    ctx.setLineDash([5, 5]);
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 1.6;
+    // Región acotada
     ctx.beginPath();
-    for (let i = 0; i <= 80; i++) {
-      const xv = (cfg.xMax2D * i) / 80;
-      const yv = cfg.upperBranch(xv);
-      if (yv > cfg.yMax2D + 0.3) break;
+    ctx.moveTo(toX(cfg.a), toY(0));
+    for (let i = 0; i <= 120; i++) {
+      const xv = cfg.a + ((cfg.b - cfg.a) * i) / 120;
+      ctx.lineTo(toX(xv), toY(cfg.h(xv)));
+    }
+    ctx.lineTo(toX(cfg.b), toY(0));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(37, 99, 235, 0.16)';
+    ctx.fill();
+
+    // Partición N franjas
+    const { pieces, dx } = computeRiemannPieces(cfg, state.nShells);
+    pieces.forEach((sh) => {
+      const x1 = toX(sh.xLeft);
+      const x2 = toX(sh.xRight);
+      const yTop = toY(sh.h);
+      const yZero = toY(0);
+      ctx.fillStyle = state.showNShells ? 'rgba(13, 148, 136, 0.24)' : 'rgba(148, 163, 184, 0.14)';
+      ctx.strokeStyle = state.showNShells ? 'rgba(13, 148, 136, 0.65)' : 'rgba(100, 116, 139, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.fillRect(x1, yTop, Math.max(1, x2 - x1), yZero - yTop);
+      ctx.strokeRect(x1, yTop, Math.max(1, x2 - x1), yZero - yTop);
+    });
+
+    if (cfg.upperBranch) {
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const xv = (cfg.xMax2D * i) / 80;
+        const yv = cfg.upperBranch(xv);
+        if (yv > cfg.yMax2D + 0.3) break;
+        if (i === 0) ctx.moveTo(toX(xv), toY(yv));
+        else ctx.lineTo(toX(xv), toY(yv));
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Curva principal
+    ctx.strokeStyle = '#1d4ed8';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const xv = (cfg.xMax2D * i) / 140;
+      const yv = cfg.id === 'a' ? 2 - Math.sqrt(xv) : Math.cbrt(xv);
       if (i === 0) ctx.moveTo(toX(xv), toY(yv));
       else ctx.lineTo(toX(xv), toY(yv));
     }
     ctx.stroke();
-    ctx.fillStyle = '#64748b';
-    ctx.font = '500 11px Inter, sans-serif';
-    ctx.fillText('y₁ = 2 + √x (rama sup.)', toX(0.95), toY(2.98));
-    ctx.restore();
-  }
 
-  // Líneas verticales de frontera x = a y x = b
-  if (cfg.a > 0) {
-    ctx.save();
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = '#2563eb';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(toX(cfg.a), toY(0));
-    ctx.lineTo(toX(cfg.a), toY(cfg.h(cfg.a)));
-    ctx.stroke();
-    ctx.restore();
-  }
-  if (cfg.h(cfg.b) > 0.01) {
-    ctx.save();
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = '#2563eb';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(toX(cfg.b), toY(0));
-    ctx.lineTo(toX(cfg.b), toY(cfg.h(cfg.b)));
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // Curva principal y = h(x)
-  ctx.strokeStyle = '#1d4ed8';
-  ctx.lineWidth = 2.8;
-  ctx.beginPath();
-  for (let i = 0; i <= 140; i++) {
-    const xv = (cfg.xMax2D * i) / 140;
-    const yv = cfg.id === 'a' ? 2 - Math.sqrt(xv) : Math.cbrt(xv);
-    const px = toX(xv);
-    const py = toY(yv);
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.stroke();
-
-  // Eje X
-  ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  ctx.moveTo(pad.left - 10, toY(0));
-  ctx.lineTo(pad.left + plotW, toY(0));
-  ctx.stroke();
-
-  // Eje Y (Eje de giro destacado en verde)
-  ctx.strokeStyle = '#16a34a';
-  ctx.lineWidth = 3.2;
-  ctx.beginPath();
-  ctx.moveTo(toX(0), pad.top + plotH + 8);
-  ctx.lineTo(toX(0), pad.top - 10);
-  ctx.stroke();
-
-  // Símbolo de giro en la punta del eje Y
-  ctx.fillStyle = '#16a34a';
-  ctx.font = '700 12px Inter, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText('↻ Eje Y (giro)', toX(0) + 8, pad.top - 10);
-
-  // Franja vertical destacada en x0
-  if (state.showSampleShell) {
-    const h0 = cfg.h(state.x0);
-    const dxVisPx = Math.max(8, (dx / cfg.xMax2D) * plotW * 0.75);
-    const cx = toX(state.x0);
-    const yTop = toY(h0);
-    const yBot = toY(0);
-
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.78)';
-    ctx.strokeStyle = '#b45309';
-    ctx.lineWidth = 1.8;
-    ctx.fillRect(cx - dxVisPx / 2, yTop, dxVisPx, yBot - yTop);
-    ctx.strokeRect(cx - dxVisPx / 2, yTop, dxVisPx, yBot - yTop);
-
-    // Flecha horizontal del radio r(x0) = x0
-    const yRad = yBot - Math.min(26, (yBot - yTop) * 0.35);
-    ctx.strokeStyle = '#b45309';
+    // Eje X normal y Eje Y verde (giro)
+    ctx.strokeStyle = '#334155';
     ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(toX(0), yRad);
-    ctx.lineTo(cx, yRad);
+    ctx.moveTo(pad.left - 8, toY(0));
+    ctx.lineTo(pad.left + plotW, toY(0));
     ctx.stroke();
 
-    // Etiqueta r = x0
-    ctx.fillStyle = '#92400e';
-    ctx.font = '700 11.5px JetBrains Mono, monospace';
-    ctx.textAlign = 'center';
-    if (cx - toX(0) > 48) {
-      ctx.fillText(`r = ${fmt(state.x0)}`, (toX(0) + cx) / 2, yRad - 5);
+    ctx.strokeStyle = '#16a34a';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(toX(0), pad.top + plotH + 8);
+    ctx.lineTo(toX(0), pad.top - 10);
+    ctx.stroke();
+
+    ctx.fillStyle = '#16a34a';
+    ctx.font = '700 12px Inter, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('↻ Eje Y (giro)', toX(0) + 8, pad.top - 10);
+
+    // Franja muestra
+    if (state.showSampleShell) {
+      const h0 = cfg.h(state.x0);
+      const dxVisPx = Math.max(8, (dx / (cfg.xMax2D - cfg.xMin2D)) * plotW * 0.75);
+      const cx = toX(state.x0);
+      const yTop = toY(h0);
+      const yBot = toY(0);
+
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.8)';
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(cx - dxVisPx / 2, yTop, dxVisPx, yBot - yTop);
+      ctx.strokeRect(cx - dxVisPx / 2, yTop, dxVisPx, yBot - yTop);
+
+      const yRad = yBot - Math.min(24, (yBot - yTop) * 0.35);
+      ctx.beginPath();
+      ctx.moveTo(toX(0), yRad);
+      ctx.lineTo(cx, yRad);
+      ctx.stroke();
+
+      ctx.fillStyle = '#92400e';
+      ctx.font = '700 11.5px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      if (cx - toX(0) > 48) ctx.fillText(`r = ${fmt(state.x0)}`, (toX(0) + cx) / 2, yRad - 5);
+      ctx.textAlign = 'left';
+      ctx.fillText(`h = ${fmt(h0)}`, cx + dxVisPx / 2 + 6, (yTop + yBot) / 2 + 4);
     }
 
-    // Etiqueta h(x0)
-    ctx.textAlign = 'left';
-    ctx.fillText(`h = ${fmt(h0)}`, cx + dxVisPx / 2 + 6, (yTop + yBot) / 2 + 4);
-  }
-
-  // Marcas numéricas en los ejes
-  ctx.fillStyle = '#475569';
-  ctx.font = '600 11px JetBrains Mono, monospace';
-  ctx.textAlign = 'center';
-  for (let gx = 0; gx <= Math.floor(cfg.xMax2D); gx += 1) {
-    const px = toX(gx);
-    ctx.fillText(String(gx), px, toY(0) + 18);
-  }
-  ctx.textAlign = 'right';
-  for (let gy = 0.5; gy <= Math.floor(cfg.yMax2D * 2) / 2; gy += 0.5) {
-    ctx.fillText(fmt(gy, 1), toX(0) - 8, toY(gy) + 4);
-  }
-
-  // Puntos clave destacados
-  const keyPts = cfg.id === 'a'
-    ? [{ x: 0, y: 2, label: 'A(0, 2)' }, { x: 4, y: 0, label: 'B(4, 0)' }]
-    : [{ x: 1, y: 1, label: '(1, 1)' }, { x: 8, y: 2, label: '(8, 2)' }];
-
-  keyPts.forEach((pt) => {
-    const px = toX(pt.x);
-    const py = toY(pt.y);
+    // Ticks
+    ctx.fillStyle = '#475569';
+    ctx.font = '600 11px JetBrains Mono, monospace';
+    ctx.textAlign = 'center';
+    for (let gx = xStartGrid; gx <= xEndGrid; gx += 1) {
+      ctx.fillText(String(gx), toX(gx), toY(0) + 18);
+    }
+    ctx.textAlign = 'right';
+    for (let gy = 0.5; gy <= Math.floor(cfg.yMax2D * 2) / 2; gy += 0.5) {
+      ctx.fillText(fmt(gy, 1), toX(0) - 8, toY(gy) + 4);
+    }
+  } else {
+    /* ---------- DIBUJO 2D PARA ARANDELAS (EJERCICIO 2a: f(x)=3x², y=4, giro eje X) ---------- */
+    // Región acotada entre y = 3x² e y = 4
     ctx.beginPath();
-    ctx.arc(px, py, 4.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#1d4ed8';
+    ctx.moveTo(toX(cfg.a), toY(4));
+    ctx.lineTo(toX(cfg.b), toY(4));
+    for (let i = 120; i >= 0; i--) {
+      const xv = cfg.a + ((cfg.b - cfg.a) * i) / 120;
+      ctx.lineTo(toX(xv), toY(cfg.r(xv)));
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(37, 99, 235, 0.16)';
     ctx.fill();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
 
-    ctx.fillStyle = '#0f172a';
+    // Partición N franjas verticales entre y = 3x² e y = 4
+    const { pieces, dx } = computeRiemannPieces(cfg, state.nShells);
+    pieces.forEach((wsh) => {
+      const x1 = toX(wsh.xLeft);
+      const x2 = toX(wsh.xRight);
+      const yTop = toY(wsh.R);
+      const yBot = toY(wsh.r);
+      ctx.fillStyle = state.showNShells ? 'rgba(13, 148, 136, 0.24)' : 'rgba(148, 163, 184, 0.14)';
+      ctx.strokeStyle = state.showNShells ? 'rgba(13, 148, 136, 0.65)' : 'rgba(100, 116, 139, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.fillRect(x1, yTop, Math.max(1, x2 - x1), Math.max(0, yBot - yTop));
+      ctx.strokeRect(x1, yTop, Math.max(1, x2 - x1), Math.max(0, yBot - yTop));
+    });
+
+    // Recta superior y = 4
+    ctx.strokeStyle = '#7c3aed';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(toX(cfg.xMin2D), toY(4));
+    ctx.lineTo(toX(cfg.xMax2D), toY(4));
+    ctx.stroke();
+    ctx.fillStyle = '#6d28d9';
     ctx.font = '700 11.5px Inter, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(pt.label, px + 7, py - 7);
-  });
+    ctx.fillText('y = 4 (techo → R = 4)', toX(cfg.xMin2D) + 8, toY(4) - 7);
+
+    // Parábola f(x) = 3x²
+    ctx.strokeStyle = '#1d4ed8';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i <= 160; i++) {
+      const xv = cfg.xMin2D + ((cfg.xMax2D - cfg.xMin2D) * i) / 160;
+      const yv = 3 * xv * xv;
+      if (yv > cfg.yMax2D) continue;
+      if (!started) {
+        ctx.moveTo(toX(xv), toY(yv));
+        started = true;
+      } else {
+        ctx.lineTo(toX(xv), toY(yv));
+      }
+    }
+    ctx.stroke();
+
+    // Eje Y normal en x = 0
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(toX(0), pad.top - 6);
+    ctx.lineTo(toX(0), pad.top + plotH + 6);
+    ctx.stroke();
+
+    // Eje X VERDE (Eje de giro horizontal)
+    ctx.strokeStyle = '#16a34a';
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(pad.left - 8, toY(0));
+    ctx.lineTo(pad.left + plotW + 8, toY(0));
+    ctx.stroke();
+
+    ctx.fillStyle = '#16a34a';
+    ctx.font = '700 12px Inter, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('↻ Eje X (giro)', pad.left + plotW - 4, toY(0) - 8);
+
+    // Franja vertical destacada en x0 + flechas de R(x0)=4 y r(x0)=3x0² medidas desde el eje X
+    if (state.showSampleShell) {
+      const rIn = cfg.r(state.x0);
+      const rOut = cfg.R(state.x0);
+      const dxVisPx = Math.max(9, (dx / (cfg.xMax2D - cfg.xMin2D)) * plotW * 0.78);
+      const cx = toX(state.x0);
+      const yTop = toY(rOut);
+      const yInner = toY(rIn);
+      const yZero = toY(0);
+
+      // Zona de hueco entre el eje X (y=0) y la parábola (y=3x₀²)
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = '#e11d48';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, yZero);
+      ctx.lineTo(cx, yInner);
+      ctx.stroke();
+      ctx.restore();
+
+      // Franja naranja (entre rIn y rOut) que al girar genera la arandela
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.85)';
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 1.9;
+      ctx.fillRect(cx - dxVisPx / 2, yTop, dxVisPx, Math.max(2, yInner - yTop));
+      ctx.strokeRect(cx - dxVisPx / 2, yTop, dxVisPx, Math.max(2, yInner - yTop));
+
+      // Cota vertical para R = 4 (desde eje X hasta y = 4) ligeramente desplazada
+      const side = state.x0 >= 0 ? 1 : -1;
+      const xRLine = cx + side * (dxVisPx / 2 + 10);
+      ctx.strokeStyle = '#6d28d9';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(xRLine, yZero);
+      ctx.lineTo(xRLine, yTop);
+      ctx.stroke();
+
+      ctx.fillStyle = '#6d28d9';
+      ctx.font = '700 11px JetBrains Mono, monospace';
+      ctx.textAlign = side > 0 ? 'left' : 'right';
+      ctx.fillText('R = 4', xRLine + side * 5, (yZero + yTop) / 2);
+
+      // Etiqueta r = 3x₀² (hueco desde eje X hasta la parábola)
+      ctx.fillStyle = '#e11d48';
+      ctx.textAlign = side > 0 ? 'right' : 'left';
+      if (yZero - yInner > 16) {
+        ctx.fillText(`r = ${fmt(rIn)}`, cx - side * (dxVisPx / 2 + 6), (yZero + yInner) / 2 + 4);
+      }
+    }
+
+    // Puntos de intersección (-1.15, 4) y (1.15, 4)
+    [
+      { x: -X_LIMIT_2A, y: 4, lbl: '(-1,15 ; 4)' },
+      { x: X_LIMIT_2A, y: 4, lbl: '(1,15 ; 4)' }
+    ].forEach((pt) => {
+      const px = toX(pt.x);
+      const py = toY(pt.y);
+      ctx.beginPath();
+      ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 11px Inter, sans-serif';
+      ctx.textAlign = pt.x < 0 ? 'right' : 'left';
+      ctx.fillText(pt.lbl, px + (pt.x < 0 ? -7 : 7), py + 16);
+    });
+
+    // Ticks numéricos
+    ctx.fillStyle = '#475569';
+    ctx.font = '600 11px JetBrains Mono, monospace';
+    ctx.textAlign = 'center';
+    [-1.5, -1, -0.5, 0, 0.5, 1, 1.5].forEach((gx) => {
+      ctx.fillText(fmt(gx, gx % 1 === 0 ? 0 : 1), toX(gx), toY(0) + 18);
+    });
+    ctx.textAlign = 'right';
+    [1, 2, 3, 4].forEach((gy) => {
+      ctx.fillText(String(gy), toX(0) - 6, toY(gy) + 4);
+    });
+  }
 
   ctx.restore();
 }
 
 /* =========================================================================
-   LIENZO DIDÁCTICO: CORTAR Y DESENROLLAR LA CAPA CILÍNDRICA (2πr · h · dx)
+   LIENZO DIDÁCTICO INFERIOR:
+   - Si es CAPAS: Cortar y desenrollar el tubo (2πr · h · dx)
+   - Si es ARANDELAS: Moneda perforada vista de frente y de canto (π(R² − r²) · dx)
    ========================================================================= */
-function drawUnrolledShell() {
+function drawAnatomyCanvas() {
   const canvas = dom.canvasUnroll;
   const rect = canvas.parentElement.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -739,167 +1086,272 @@ function drawUnrolledShell() {
   ctx.clearRect(0, 0, W, H);
 
   const cfg = CASES[state.currentCase];
-  const r = state.x0;
-  const h = cfg.h(r);
   const dx = (cfg.b - cfg.a) / state.nShells;
-  const perim = 2 * Math.PI * r;
-  const t = state.unrollProgress; // 0 = tubo cerrado, 1 = ortoedro desplegado
 
-  // Izquierda: Mini cilindro isométrico con línea de corte
-  const cylCx = W * 0.2;
-  const cylCy = H * 0.56;
-  const maxR = cfg.b;
-  const rx = Math.max(14, (r / maxR) * Math.min(58, W * 0.12));
-  const ry = rx * 0.36;
-  const cylH = Math.max(12, (h / 2.2) * 86);
+  if (cfg.method === 'shells') {
+    /* ---------- ANATOMÍA DE UNA CAPA CILÍNDRICA ---------- */
+    const r = state.x0;
+    const h = cfg.h(r);
+    const perim = 2 * Math.PI * r;
+    const t = state.unrollProgress;
 
-  // Cuerpo del tubo izquierdo
-  ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
-  ctx.strokeStyle = '#d97706';
-  ctx.lineWidth = 2;
+    const cylCx = W * 0.2;
+    const cylCy = H * 0.54;
+    const rx = Math.max(14, (r / cfg.b) * Math.min(56, W * 0.12));
+    const ry = rx * 0.36;
+    const cylH = Math.max(12, (h / 2.2) * 84);
 
-  ctx.beginPath();
-  ctx.ellipse(cylCx, cylCy + cylH / 2, rx, ry, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(cylCx, cylCy + cylH / 2, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
 
-  ctx.fillStyle = 'rgba(245, 158, 11, 0.48)';
-  ctx.fillRect(cylCx - rx, cylCy - cylH / 2, rx * 2, cylH);
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.48)';
+    ctx.fillRect(cylCx - rx, cylCy - cylH / 2, rx * 2, cylH);
+    ctx.beginPath();
+    ctx.moveTo(cylCx - rx, cylCy - cylH / 2);
+    ctx.lineTo(cylCx - rx, cylCy + cylH / 2);
+    ctx.moveTo(cylCx + rx, cylCy - cylH / 2);
+    ctx.lineTo(cylCx + rx, cylCy + cylH / 2);
+    ctx.stroke();
 
-  ctx.beginPath();
-  ctx.moveTo(cylCx - rx, cylCy - cylH / 2);
-  ctx.lineTo(cylCx - rx, cylCy + cylH / 2);
-  ctx.moveTo(cylCx + rx, cylCy - cylH / 2);
-  ctx.lineTo(cylCx + rx, cylCy + cylH / 2);
-  ctx.stroke();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.ellipse(cylCx, cylCy - cylH / 2, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
 
-  ctx.fillStyle = '#fbbf24';
-  ctx.beginPath();
-  ctx.ellipse(cylCx, cylCy - cylH / 2, rx, ry, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.ellipse(cylCx, cylCy - cylH / 2, Math.max(3, rx * 0.76), Math.max(2, ry * 0.76), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
 
-  // Hueco interior del tubo izquierdo
-  ctx.fillStyle = '#f8fafc';
-  ctx.beginPath();
-  ctx.ellipse(cylCx, cylCy - cylH / 2, Math.max(3, rx * 0.76), Math.max(2, ry * 0.76), 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = '#e11d48';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cylCx, cylCy - cylH / 2 + ry * 0.8);
+    ctx.lineTo(cylCx, cylCy + cylH / 2 + ry * 0.8);
+    ctx.stroke();
+    ctx.restore();
 
-  // Línea roja de tijera (corte vertical)
-  ctx.save();
-  ctx.setLineDash([3, 3]);
-  ctx.strokeStyle = '#e11d48';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(cylCx, cylCy - cylH / 2 + ry * 0.8);
-  ctx.lineTo(cylCx, cylCy + cylH / 2 + ry * 0.8);
-  ctx.stroke();
+    ctx.fillStyle = '#475569';
+    ctx.font = '700 11px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Tubo vertical', cylCx, H - 12);
+
+    // Flecha
+    const arrowX1 = W * 0.34;
+    const arrowX2 = W * 0.41;
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(arrowX1, H * 0.5);
+    ctx.lineTo(arrowX2, H * 0.5);
+    ctx.lineTo(arrowX2 - 6, H * 0.5 - 5);
+    ctx.moveTo(arrowX2, H * 0.5);
+    ctx.lineTo(arrowX2 - 6, H * 0.5 + 5);
+    ctx.stroke();
+
+    // Placa extendida
+    const boxLeft = W * 0.46;
+    const maxPlateW = W * 0.44;
+    const maxPerim = 2 * Math.PI * cfg.b;
+    const targetPlateW = Math.max(28, (perim / maxPerim) * maxPlateW);
+    const currentPlateW = Math.max(16, targetPlateW * (0.15 + 0.85 * t));
+    const plateH = cylH;
+    const boxTop = cylCy - plateH / 2;
+    const depthX = 10;
+    const depthY = -7;
+
+    ctx.fillStyle = '#fcd34d';
+    ctx.strokeStyle = '#b45309';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(boxLeft, boxTop);
+    ctx.lineTo(boxLeft + depthX, boxTop + depthY);
+    ctx.lineTo(boxLeft + currentPlateW + depthX, boxTop + depthY);
+    ctx.lineTo(boxLeft + currentPlateW, boxTop);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#d97706';
+    ctx.beginPath();
+    ctx.moveTo(boxLeft + currentPlateW, boxTop);
+    ctx.lineTo(boxLeft + currentPlateW + depthX, boxTop + depthY);
+    ctx.lineTo(boxLeft + currentPlateW + depthX, boxTop + plateH + depthY);
+    ctx.lineTo(boxLeft + currentPlateW, boxTop + plateH);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.82)';
+    ctx.fillRect(boxLeft, boxTop, currentPlateW, plateH);
+    ctx.strokeRect(boxLeft, boxTop, currentPlateW, plateH);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '700 11.5px JetBrains Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Largo = 2πr = ${fmt(perim)}`, boxLeft + currentPlateW / 2, boxTop + plateH + 20);
+    ctx.textAlign = 'left';
+    ctx.fillText(`h = ${fmt(h)}`, boxLeft + currentPlateW + depthX + 6, boxTop + plateH / 2 + 4);
+    ctx.fillStyle = '#b45309';
+    ctx.fillText(`Δx = ${fmt(dx)}`, boxLeft + currentPlateW + depthX - 8, boxTop + depthY - 5);
+
+    const dV = perim * h * dx;
+    dom.shellLiveFormula.innerHTML = `
+      <div>
+        <strong>Capa en x₀ = ${fmt(r)}:</strong>
+        radio <code>r = ${fmt(r)}</code> ·
+        altura <code>h = ${fmt(h)}</code> ·
+        grosor <code>Δx = ${fmt(dx)}</code>
+      </div>
+      <div style="font-family:var(--mono); font-weight:800; color:#b45309;">
+        ΔV = 2πr · h · Δx = ${fmt(dV, 3)} u³
+      </div>
+    `;
+  } else {
+    /* ---------- ANATOMÍA DE UNA ARANDELA (MONEDA CON AGUJERO EN EJE X) ---------- */
+    const R = cfg.R(state.x0); // 4
+    const r = cfg.r(state.x0); // 3x0²
+    const areaFace = Math.PI * (R * R - r * r);
+    const dV = areaFace * dx;
+
+    // 1) Vista frontal de la moneda (círculo exterior R = 4 menos agujero interior r = 3x₀²)
+    const cx1 = W * 0.27;
+    const cy1 = H * 0.49;
+    const maxPxR = Math.min(72, H * 0.34);
+    const pxR = maxPxR;
+    const pxr = Math.max(0, (r / R) * maxPxR);
+
+    // Anillo naranja relleno con agujero interior recortado (regla evenodd)
+    ctx.beginPath();
+    ctx.arc(cx1, cy1, pxR, 0, Math.PI * 2, false);
+    if (pxr > 0.5) {
+      ctx.arc(cx1, cy1, pxr, 0, Math.PI * 2, true);
+    }
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.82)';
+    ctx.fill('evenodd');
+
+    // Contorno exterior R
+    ctx.beginPath();
+    ctx.arc(cx1, cy1, pxR, 0, Math.PI * 2);
+    ctx.strokeStyle = '#6d28d9';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // Contorno interior r (hueco)
+    if (pxr > 1) {
+      ctx.beginPath();
+      ctx.arc(cx1, cy1, pxr, 0, Math.PI * 2);
+      ctx.strokeStyle = '#e11d48';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    }
+
+    // Punto central = Eje X visto de frente
+    ctx.beginPath();
+    ctx.arc(cx1, cy1, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#16a34a';
+    ctx.fill();
+
+    // Flecha R (exterior, hacia arriba-izquierda)
+    const angR = -Math.PI * 0.72;
+    ctx.strokeStyle = '#6d28d9';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx1, cy1);
+    ctx.lineTo(cx1 + pxR * Math.cos(angR), cy1 + pxR * Math.sin(angR));
+    ctx.stroke();
+    ctx.fillStyle = '#6d28d9';
+    ctx.font = '700 11.5px JetBrains Mono, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(`R = 4`, cx1 + pxR * Math.cos(angR) - 6, cy1 + pxR * Math.sin(angR));
+
+    // Flecha r (hueco interior, hacia la derecha)
+    if (pxr > 4) {
+      ctx.strokeStyle = '#e11d48';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx1, cy1);
+      ctx.lineTo(cx1 + pxr, cy1);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#e11d48';
+    ctx.textAlign = 'left';
+    ctx.fillText(`r = 3x₀² = ${fmt(r)}`, cx1 + pxR + 8, cy1 + 4);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '700 11px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Cara redonda: Área = π(R² − r²) = ${fmt(areaFace)} u²`, cx1 + 18, H - 11);
+
+    // Signo de multiplicar ×
+    ctx.fillStyle = '#64748b';
+    ctx.font = '800 18px Inter, sans-serif';
+    ctx.fillText('×', W * 0.62, cy1 + 6);
+
+    // 2) Vista de canto de la moneda sobre el eje X para entender que la "altura" del cilindro es el grosor dx
+    const edgeX = W * 0.74;
+    const coinThick = Math.max(16, Math.min(36, dx * 70));
+    // Eje X verde atravesando el centro de la moneda
+    ctx.strokeStyle = '#16a34a';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(edgeX - 38, cy1);
+    ctx.lineTo(edgeX + coinThick + 38, cy1);
+    ctx.stroke();
+    ctx.fillStyle = '#16a34a';
+    ctx.font = '700 11px Inter, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('Eje X', edgeX + coinThick + 12, cy1 - 6);
+
+    // Mitad superior y mitad inferior de la arandela cortada de canto
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.85)';
+    ctx.strokeStyle = '#b45309';
+    ctx.lineWidth = 1.8;
+    // Bloque superior (entre r y R)
+    ctx.fillRect(edgeX, cy1 - pxR, coinThick, Math.max(2, pxR - pxr));
+    ctx.strokeRect(edgeX, cy1 - pxR, coinThick, Math.max(2, pxR - pxr));
+    // Bloque inferior simétrico
+    ctx.fillRect(edgeX, cy1 + pxr, coinThick, Math.max(2, pxR - pxr));
+    ctx.strokeRect(edgeX, cy1 + pxr, coinThick, Math.max(2, pxR - pxr));
+
+    // Cota de grosor / "altura" del cilindro = Δx
+    ctx.fillStyle = '#b45309';
+    ctx.font = '700 11.5px JetBrains Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Grosor ("altura")`, edgeX + coinThick / 2, cy1 - pxR - 18);
+    ctx.fillText(`Δx = ${fmt(dx)}`, edgeX + coinThick / 2, cy1 - pxR - 5);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '700 11px Inter, sans-serif';
+    ctx.fillText('Moneda de canto', edgeX + coinThick / 2, H - 11);
+
+    dom.shellLiveFormula.innerHTML = `
+      <div>
+        <strong>Arandela en x₀ = ${fmt(state.x0)}:</strong>
+        <code>R = 4</code> ·
+        <code>r = 3(${fmt(state.x0)})² = ${fmt(r)}</code> ·
+        grosor <code>Δx = ${fmt(dx)}</code>
+      </div>
+      <div style="font-family:var(--mono); font-weight:800; color:#b45309;">
+        ΔV = π(4² − ${fmt(r)}²) · ${fmt(dx)} = ${fmt(dV, 3)} u³
+      </div>
+    `;
+  }
+
   ctx.restore();
-
-  ctx.fillStyle = '#475569';
-  ctx.font = '700 11px Inter, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('Tubo en x₀', cylCx, H - 14);
-
-  // Flecha de transformación
-  const arrowX1 = W * 0.34;
-  const arrowX2 = W * 0.41;
-  ctx.strokeStyle = '#64748b';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(arrowX1, H * 0.5);
-  ctx.lineTo(arrowX2, H * 0.5);
-  ctx.lineTo(arrowX2 - 6, H * 0.5 - 5);
-  ctx.moveTo(arrowX2, H * 0.5);
-  ctx.lineTo(arrowX2 - 6, H * 0.5 + 5);
-  ctx.stroke();
-
-  // Derecha: Lámina rectangular desplegada (animada con unrollProgress t)
-  const boxLeft = W * 0.46;
-  const maxPlateW = W * 0.45;
-  const maxPerim = 2 * Math.PI * cfg.b;
-  const targetPlateW = Math.max(28, (perim / maxPerim) * maxPlateW);
-  const currentPlateW = Math.max(16, targetPlateW * (0.15 + 0.85 * t));
-  const plateH = cylH;
-  const boxTop = cylCy - plateH / 2;
-  const depthX = 10;
-  const depthY = -7;
-
-  // Cara superior 3D (espesor dx)
-  ctx.fillStyle = '#fcd34d';
-  ctx.strokeStyle = '#b45309';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(boxLeft, boxTop);
-  ctx.lineTo(boxLeft + depthX, boxTop + depthY);
-  ctx.lineTo(boxLeft + currentPlateW + depthX, boxTop + depthY);
-  ctx.lineTo(boxLeft + currentPlateW, boxTop);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Cara lateral derecha 3D (espesor dx)
-  ctx.fillStyle = '#d97706';
-  ctx.beginPath();
-  ctx.moveTo(boxLeft + currentPlateW, boxTop);
-  ctx.lineTo(boxLeft + currentPlateW + depthX, boxTop + depthY);
-  ctx.lineTo(boxLeft + currentPlateW + depthX, boxTop + plateH + depthY);
-  ctx.lineTo(boxLeft + currentPlateW, boxTop + plateH);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Cara frontal principal (2πr × h)
-  ctx.fillStyle = 'rgba(245, 158, 11, 0.82)';
-  ctx.fillRect(boxLeft, boxTop, currentPlateW, plateH);
-  ctx.strokeRect(boxLeft, boxTop, currentPlateW, plateH);
-
-  // Cotas de la lámina desplegada
-  ctx.fillStyle = '#0f172a';
-  ctx.font = '700 11.5px JetBrains Mono, monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText(
-    `Largo = 2πr = ${fmt(perim)} u`,
-    boxLeft + currentPlateW / 2,
-    boxTop + plateH + 20
-  );
-
-  ctx.textAlign = 'left';
-  ctx.fillText(
-    `h = ${fmt(h)}`,
-    boxLeft + currentPlateW + depthX + 6,
-    boxTop + plateH / 2 + 4
-  );
-
-  ctx.fillStyle = '#b45309';
-  ctx.font = '700 11px JetBrains Mono, monospace';
-  ctx.fillText(
-    `Δx = ${fmt(dx)}`,
-    boxLeft + currentPlateW + depthX - 8,
-    boxTop + depthY - 5
-  );
-
-  ctx.restore();
-
-  // Tira inferior con cálculo numérico de esta capa
-  const dV = perim * h * dx;
-  dom.shellLiveFormula.innerHTML = `
-    <div>
-      <strong>Capa en x₀ = ${fmt(r)}:</strong>
-      radio <code>r = ${fmt(r)}</code> ·
-      altura <code>h = ${fmt(h)}</code> ·
-      perímetro <code>2πr = ${fmt(perim)}</code> ·
-      grosor <code>Δx = ${fmt(dx)}</code>
-    </div>
-    <div style="font-family:var(--mono); font-weight:800; color:#b45309;">
-      ΔV ≈ ${fmt(perim)} × ${fmt(h)} × ${fmt(dx)} = ${fmt(dV, 3)} u³
-    </div>
-  `;
 }
 
 /* =========================================================================
-   INTERACCIÓN DIRECTA EN EL LIENZO 2D (ARRASTRAR LA FRANJA x0)
+   ARRASTRAR LA FRANJA DIRECTAMENTE SOBRE EL LIENZO 2D
    ========================================================================= */
 function setup2DCanvasDragging() {
   let dragging = false;
@@ -907,16 +1359,16 @@ function setup2DCanvasDragging() {
   const updateXFromPointer = (clientX) => {
     const rect = dom.canvas2D.getBoundingClientRect();
     const cfg = CASES[state.currentCase];
-    const padLeft = 54;
-    const padRight = 26;
+    const padLeft = 48;
+    const padRight = 28;
     const plotW = rect.width - padLeft - padRight;
     const relX = clientX - rect.left - padLeft;
-    const rawX = (relX / plotW) * cfg.xMax2D;
-    const margin = (cfg.b - cfg.a) * 0.01;
+    const rawX = cfg.xMin2D + (relX / plotW) * (cfg.xMax2D - cfg.xMin2D);
+    const margin = (cfg.b - cfg.a) * 0.015;
     const clamped = Math.min(cfg.b - margin, Math.max(cfg.a + margin, rawX));
     state.x0 = clamped;
     state.animatingScanX = false;
-    dom.btnScanX.textContent = '⇄ Recorrer todas las capas';
+    dom.btnScanX.textContent = '⇄ Recorrer todo el sólido';
     dom.sliderX0.value = String(clamped);
     syncUIAndRedraw();
   };
@@ -938,78 +1390,135 @@ function setup2DCanvasDragging() {
 }
 
 /* =========================================================================
-   ACTUALIZACIÓN DE INDICADORES, TEXTOS Y VISTAS
+   SINCRONIZAR INTERFAZ Y REDIBUJAR
    ========================================================================= */
 function syncUIAndRedraw() {
   const cfg = CASES[state.currentCase];
-  const { sum } = computeRiemannShells(cfg, state.nShells);
-  const relErr = Math.abs(sum - cfg.exactVol) / cfg.exactVol * 100;
+  const { sum } = computeRiemannPieces(cfg, state.nShells);
+  const relErr = (Math.abs(sum - cfg.exactVol) / cfg.exactVol) * 100;
   const sweptFraction = state.angleDeg / 360;
   const sweptVol = cfg.exactVol * sweptFraction;
+  const pieceWord = cfg.method === 'shells' ? (state.nShells === 1 ? 'capa' : 'capas') : (state.nShells === 1 ? 'arandela' : 'arandelas');
 
-  // Etiquetas de controles
   dom.lblAngle.textContent = `${Math.round(state.angleDeg)}°`;
   dom.lblX0.textContent = `x₀ = ${fmt(state.x0)}`;
-  dom.lblN.textContent = `N = ${state.nShells} ${state.nShells === 1 ? 'capa' : 'capas'}`;
+  dom.lblN.textContent = `N = ${state.nShells} ${pieceWord}`;
 
-  // KPIs de volumen
   dom.activeCasePill.textContent = cfg.title;
   dom.kpiExact.textContent = `${fmt(cfg.exactVol)} u³`;
-  dom.kpiExactFrac.textContent = `Valor exacto: ${cfg.exactFracText}`;
+  dom.kpiExactFrac.textContent = `Exacto: ${cfg.exactFracText}`;
 
+  dom.kpiNLabel.textContent = cfg.method === 'shells' ? 'Suma de N Capas' : 'Suma de N Arandelas';
   dom.kpiRiemann.textContent = `${fmt(sum)} u³`;
-  dom.kpiRiemannSub.textContent = `N = ${state.nShells} capas · Error: ${fmt(relErr, 2)}%`;
+  dom.kpiRiemannSub.textContent = `N = ${state.nShells} · Error: ${fmt(relErr, 2)}%`;
 
   dom.kpiSwept.textContent = `${fmt(sweptVol)} u³`;
-  dom.kpiSweptSub.textContent = `Giro actual: ${Math.round(state.angleDeg)}° (${Math.round(sweptFraction * 100)}%)`;
+  dom.kpiSweptSub.textContent = `Giro: ${Math.round(state.angleDeg)}° (${Math.round(sweptFraction * 100)}%)`;
 
-  // Overlays informativos en los lienzos
-  dom.overlay2DInfo.textContent = `Franja en x₀ = ${fmt(state.x0)} · r = ${fmt(state.x0)} · h = ${fmt(cfg.h(state.x0))}`;
+  if (cfg.method === 'shells') {
+    dom.overlay2DInfo.textContent = `Franja en x₀ = ${fmt(state.x0)} · radio r = ${fmt(state.x0)} · altura h = ${fmt(cfg.h(state.x0))}`;
+  } else {
+    dom.overlay2DInfo.textContent = `Franja en x₀ = ${fmt(state.x0)} · R = 4 · hueco r = ${fmt(cfg.r(state.x0))}`;
+  }
+
   dom.overlay3DInfo.textContent = state.angleDeg >= 360
     ? `Sólido completo (360°) · V = ${fmt(cfg.exactVol)} u³`
-    : `Revolución parcial (${Math.round(state.angleDeg)}°) · V(θ) = ${fmt(sweptVol)} u³`;
-
-  dom.holeIndicator.style.display = cfg.a > 0 ? 'inline-flex' : 'none';
+    : `Giro parcial (${Math.round(state.angleDeg)}°) · V = ${fmt(sweptVol)} u³`;
 
   draw2D();
-  drawUnrolledShell();
+  drawAnatomyCanvas();
   rebuild3DMeshes();
 }
 
 function switchCase(caseId) {
   state.currentCase = caseId;
   const cfg = CASES[caseId];
+  const isWasher = cfg.method === 'washers';
 
-  // Detener animaciones en curso
   state.animatingSweep = false;
   state.animatingScanX = false;
   dom.btnPlaySweep.textContent = '▶ Animar giro (0° → 360°)';
-  dom.btnScanX.textContent = '⇄ Recorrer todas las capas';
+  dom.btnScanX.textContent = '⇄ Recorrer todo el sólido';
 
-  // Ajustar rango del slider x0 al nuevo intervalo [a, b]
-  const margin = (cfg.b - cfg.a) * 0.012;
+  const margin = (cfg.b - cfg.a) * 0.015;
   dom.sliderX0.min = (cfg.a + margin).toFixed(3);
   dom.sliderX0.max = (cfg.b - margin).toFixed(3);
   state.x0 = cfg.defaultX0;
   dom.sliderX0.value = String(state.x0);
 
-  // Pestañas activas
+  // Pestañas
   dom.tabA.classList.toggle('active', caseId === 'a');
   dom.tabB.classList.toggle('active', caseId === 'b');
+  dom.tab2A.classList.toggle('active', caseId === '2a');
+
+  // Banner superior de método y fórmula
+  if (!isWasher) {
+    dom.methodCardTitle.textContent = 'Método de las Capas Cilíndricas (Giro eje Y)';
+    dom.methodCardPill.textContent = 'Franja ∥ Eje Y';
+    dom.methodCardPill.className = 'pill pill-blue';
+    dom.methodCardDesc.innerHTML =
+      'La franja vertical es <strong>paralela</strong> al eje Y. Al girar forma un <strong>tubo hueco</strong> de radio <strong>r = x</strong>, altura <strong>h</strong> y grosor <strong>dx</strong>.';
+    dom.formulaShellWrap.style.display = 'block';
+    dom.formulaWasherWrap.style.display = 'none';
+  } else {
+    dom.methodCardTitle.textContent = 'Método de las Arandelas (Giro eje X)';
+    dom.methodCardPill.textContent = 'Franja ⊥ Eje X';
+    dom.methodCardPill.className = 'pill pill-violet';
+    dom.methodCardDesc.innerHTML =
+      'La franja vertical es <strong>perpendicular</strong> al eje X. Al girar forma una <strong>moneda con agujero</strong> de radio exterior <strong>R = 4</strong>, radio interior <strong>r = 3x²</strong> y grosor («altura») <strong>dx</strong>.';
+    dom.formulaShellWrap.style.display = 'none';
+    dom.formulaWasherWrap.style.display = 'block';
+  }
+
+  // Etiquetas dinámicas de controles y leyendas
+  dom.ctrlRotTitle.textContent = `1. Rotación alrededor del eje ${cfg.axis}`;
+  dom.ctrlX0Title.textContent = isWasher ? '2. Posición de la arandela (x₀)' : '2. Posición de la capa muestra (x₀)';
+  dom.ctrlNTitle.textContent = isWasher ? '3. Cantidad de arandelas (suma)' : '3. Cantidad de capas (suma)';
+  dom.btnToggleShells.textContent = isWasher ? 'Ver N arandelas en 3D' : 'Ver N tubos en 3D';
+  dom.chkSampleText.textContent = isWasher ? 'Arandela muestra naranja' : 'Capa muestra naranja';
+  dom.chkNText.textContent = isWasher ? 'Suma de N arandelas 3D' : 'Suma de N tubos 3D';
+
+  dom.legAxis2D.textContent = `Eje ${cfg.axis} (giro)`;
+  dom.legAxis3D.textContent = `Eje ${cfg.axis} (giro)`;
+  dom.legPiece3D.textContent = isWasher ? 'Arandela (moneda perforada)' : 'Capa cilíndrica (tubo)';
+
+  if (caseId === 'b') {
+    dom.holeIndicator.style.display = 'inline-flex';
+    dom.holeIndicator.textContent = '● Hueco cilíndrico (radio 1)';
+  } else if (caseId === '2a') {
+    dom.holeIndicator.style.display = 'inline-flex';
+    dom.holeIndicator.textContent = '● Hueco parabólico interior (r = 3x²)';
+  } else {
+    dom.holeIndicator.style.display = 'none';
+  }
+
+  // Panel de anatomía inferior
+  if (!isWasher) {
+    dom.anatomyTitle.textContent = '¿De dónde sale dV = 2πr · h · dx?';
+    dom.anatomyDesc.innerHTML =
+      'Al cortar y estirar el tubo naranja se obtiene una placa rectangular de largo <strong>2πr</strong>, alto <strong>h</strong> y grosor <strong>Δx</strong>:';
+    dom.btnAnimateUnroll.style.display = 'inline-flex';
+  } else {
+    dom.anatomyTitle.textContent = 'Anatomía de la Arandela: ¿Quién es R, r y la «altura»?';
+    dom.anatomyDesc.innerHTML =
+      'Vista de frente es un círculo grande (<strong>πR²</strong>) menos el agujero (<strong>πr²</strong>). Vista de canto, su <strong>«altura» o espesor es Δx</strong>:';
+    dom.btnAnimateUnroll.style.display = 'none';
+  }
 
   // Tabla comparativa resaltada
   const rows = dom.comparisonTable.querySelectorAll('tbody tr');
   rows.forEach((tr) => {
     tr.classList.toggle('active-col-a', caseId === 'a');
     tr.classList.toggle('active-col-b', caseId === 'b');
+    tr.classList.toggle('active-col-2a', caseId === '2a');
   });
 
-  // Paso a paso correspondiente
+  // Paso a paso
   dom.walkthroughTitle.textContent = `Solución Paso a Paso · ${cfg.title}`;
   dom.stepsCaseA.style.display = caseId === 'a' ? 'grid' : 'none';
   dom.stepsCaseB.style.display = caseId === 'b' ? 'grid' : 'none';
+  dom.stepsCase2A.style.display = caseId === '2a' ? 'grid' : 'none';
 
-  // Actualizar badge 2D limpio sin LaTeX
   dom.badge2DFunc.textContent = cfg.funcBadgeText;
 
   buildHelpers3D(cfg);
@@ -1018,11 +1527,12 @@ function switchCase(caseId) {
 }
 
 /* =========================================================================
-   EVENTOS DE CONTROLES Y BUCLE DE ANIMACIÓN
+   EVENTOS Y ANIMACIÓN
    ========================================================================= */
 function bindEvents() {
   dom.tabA.addEventListener('click', () => switchCase('a'));
   dom.tabB.addEventListener('click', () => switchCase('b'));
+  dom.tab2A.addEventListener('click', () => switchCase('2a'));
 
   dom.sliderAngle.addEventListener('input', (e) => {
     state.animatingSweep = false;
@@ -1052,7 +1562,7 @@ function bindEvents() {
 
   dom.sliderX0.addEventListener('input', (e) => {
     state.animatingScanX = false;
-    dom.btnScanX.textContent = '⇄ Recorrer todas las capas';
+    dom.btnScanX.textContent = '⇄ Recorrer todo el sólido';
     state.x0 = Number(e.target.value);
     syncUIAndRedraw();
   });
@@ -1063,7 +1573,7 @@ function bindEvents() {
     dom.chkSampleShell.checked = true;
     dom.btnScanX.textContent = state.animatingScanX
       ? '⏸ Pausar recorrido'
-      : '⇄ Recorrer todas las capas';
+      : '⇄ Recorrer todo el sólido';
   });
 
   dom.sliderN.addEventListener('input', (e) => {
@@ -1115,7 +1625,7 @@ function bindEvents() {
       renderer.setSize(w, h);
     }
     draw2D();
-    drawUnrolledShell();
+    drawAnatomyCanvas();
   });
 }
 
@@ -1128,9 +1638,8 @@ function animate(now) {
 
   let needsSync = false;
 
-  // Animación del giro de revolución 0° -> 360°
   if (state.animatingSweep) {
-    state.angleDeg += dt * 95; // ~3.8 segundos para vuelta completa
+    state.angleDeg += dt * 95;
     if (state.angleDeg >= 360) {
       state.angleDeg = 360;
       state.animatingSweep = false;
@@ -1140,11 +1649,10 @@ function animate(now) {
     needsSync = true;
   }
 
-  // Animación de barrido de la capa cilíndrica desde x = a hasta x = b
   if (state.animatingScanX) {
     const cfg = CASES[state.currentCase];
     const span = cfg.b - cfg.a;
-    const margin = span * 0.015;
+    const margin = span * 0.018;
     state.x0 += state.scanDirection * dt * (span * 0.32);
     if (state.x0 >= cfg.b - margin) {
       state.x0 = cfg.b - margin;
@@ -1157,14 +1665,13 @@ function animate(now) {
     needsSync = true;
   }
 
-  // Animación de corte y desenrollado de la capa
   if (state.animatingUnroll) {
     state.unrollProgress += dt * 1.15;
     if (state.unrollProgress >= 1) {
       state.unrollProgress = 1;
       state.animatingUnroll = false;
     }
-    drawUnrolledShell();
+    drawAnatomyCanvas();
   }
 
   if (needsSync) {
@@ -1175,11 +1682,7 @@ function animate(now) {
   renderer.render(scene, camera);
 }
 
-/* =========================================================================
-   ARRANQUE INICIAL
-   ========================================================================= */
 function initApp() {
-  // Renderizar de forma determinista únicamente los bloques .math-tex con katex.render
   const renderAllMath = () => {
     if (window.katex) {
       document.querySelectorAll('.math-tex').forEach((el) => {
@@ -1200,7 +1703,7 @@ function initApp() {
   init3D();
   bindEvents();
   setup2DCanvasDragging();
-  switchCase('a');
+  switchCase('2a'); // Abrimos directamente en el nuevo Ejercicio 2a para que lo veas al instante
   requestAnimationFrame(animate);
 }
 

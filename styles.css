@@ -647,10 +647,68 @@ table.summary-table th {
 }
 
 table.summary-table tr.active-col-a td:nth-child(2),
-table.summary-table tr.active-col-b td:nth-child(3) {
+table.summary-table tr.active-col-b td:nth-child(3),
+table.summary-table tr.active-col-2a td:nth-child(4) {
   background: #eff6ff;
   font-weight: 600;
 }
+
+.case-tab.tab-washer.active .tab-sub {
+  color: var(--violet);
+}
+
+/* Tips Cards (Capas vs Arandelas) */
+.tips-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tip-box {
+  border-radius: 11px;
+  padding: 11px 14px;
+  font-size: 0.85rem;
+  border: 1px solid var(--border);
+}
+
+.tip-box p {
+  margin: 3px 0 5px;
+  color: var(--text);
+}
+
+.tip-box ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text);
+}
+
+.tip-box li {
+  margin-bottom: 3px;
+}
+
+.tip-head {
+  font-weight: 800;
+  font-size: 0.87rem;
+  margin-bottom: 3px;
+}
+
+.tip-blue {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+.tip-blue .tip-head { color: #1d4ed8; }
+
+.tip-amber {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+.tip-amber .tip-head { color: #b45309; }
+
+.tip-violet {
+  background: #f5f3ff;
+  border-color: #ddd6fe;
+}
+.tip-violet .tip-head { color: #6d28d9; }
 
 .fundamental-note {
   margin-top: 14px;
