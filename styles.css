@@ -93,42 +93,48 @@ body {
 }
 
 .case-tab {
-  background: rgba(255, 255, 255, 0.1);
-  color: #e2e8f0;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
+  color: #f1f5f9;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
   border-radius: 12px;
-  padding: 10px 16px;
+  padding: 10px 20px;
+  min-width: 170px;
   cursor: pointer;
   font-family: inherit;
-  font-weight: 700;
-  font-size: 0.9rem;
   transition: all 0.18s ease;
   text-align: left;
 }
 
-.case-tab span {
+.case-tab .tab-title {
   display: block;
-  font-size: 0.77rem;
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.case-tab .tab-sub {
+  display: block;
+  font-size: 0.78rem;
   font-weight: 500;
-  opacity: 0.85;
+  color: #cbd5e1;
   margin-top: 2px;
 }
 
 .case-tab:hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.45);
 }
 
 .case-tab.active {
   background: #ffffff;
   color: #0f172a;
   border-color: #ffffff;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
 }
 
-.case-tab.active span {
+.case-tab.active .tab-sub {
   color: var(--blue);
-  opacity: 1;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 /* Formula Banner */
@@ -198,9 +204,14 @@ body {
   background: var(--blue-soft);
   border: 1px solid #bfdbfe;
   border-radius: 12px;
-  padding: 10px 18px;
+  padding: 12px 20px;
   text-align: center;
-  min-width: 240px;
+  min-width: 245px;
+  color: #1e3a8a;
+}
+
+.core-idea-box .katex-display {
+  margin: 0;
 }
 
 /* KPI Metrics Grid */
@@ -521,17 +532,26 @@ input[type="range"] {
 }
 
 /* Step-by-step Walkthrough */
-.steps-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+@media (max-width: 880px) {
+  .steps-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .step-item {
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 14px 16px;
+  padding: 16px 18px;
   background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
@@ -542,53 +562,61 @@ input[type="range"] {
 
 .step-badge {
   display: inline-block;
+  align-self: flex-start;
   font-size: 0.74rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--blue);
   background: var(--blue-soft);
-  padding: 3px 9px;
+  padding: 3px 10px;
   border-radius: 6px;
-  margin-bottom: 6px;
-}
-
-.step-item h4 {
-  margin: 0 0 6px;
-  font-size: 0.98rem;
-  color: var(--text);
+  margin-bottom: 8px;
 }
 
 .step-item p {
-  margin: 4px 0;
+  margin: 0 0 10px;
   font-size: 0.89rem;
   color: var(--muted);
 }
 
 .math-block {
   background: #f8fafc;
-  border-left: 3px solid var(--blue);
-  border-radius: 0 8px 8px 0;
-  padding: 8px 14px;
-  margin: 8px 0;
+  border: 1px solid #e2e8f0;
+  border-left: 3.5px solid var(--blue);
+  border-radius: 0 10px 10px 0;
+  padding: 12px 16px;
+  margin: 4px 0;
   overflow-x: auto;
-  font-size: 0.93rem;
+  color: #0f172a;
+}
+
+.math-block .katex-display {
+  margin: 0;
+}
+
+.katex {
+  font-size: 1.06em;
 }
 
 .result-highlight {
+  margin-top: 10px;
   background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
   border: 1.5px solid #86efac;
-  border-radius: 12px;
-  padding: 14px 18px;
+  border-radius: 10px;
+  padding: 10px 14px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #1e293b;
 }
 
 .result-big {
-  font-size: 1.35rem;
+  font-size: 1.15rem;
   font-weight: 800;
   color: var(--green);
   font-family: var(--mono);

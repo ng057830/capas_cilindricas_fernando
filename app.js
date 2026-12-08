@@ -8,7 +8,7 @@ const CASES = {
   a: {
     id: 'a',
     title: 'Apartado a)',
-    funcBadgeLatex: '\\(y = 2 - \\sqrt{x}\\)',
+    funcBadgeText: 'y = 2 − √x',
     a: 0,
     b: 4,
     xMax2D: 4.8,
@@ -25,7 +25,7 @@ const CASES = {
   b: {
     id: 'b',
     title: 'Apartado b)',
-    funcBadgeLatex: '\\(y = \\sqrt[3]{x}\\)',
+    funcBadgeText: 'y = ∛x',
     a: 1,
     b: 8,
     xMax2D: 9.2,
@@ -916,7 +916,7 @@ function setup2DCanvasDragging() {
     const clamped = Math.min(cfg.b - margin, Math.max(cfg.a + margin, rawX));
     state.x0 = clamped;
     state.animatingScanX = false;
-    dom.btnScanX.textContent = '⇄ Barrer capas de a hasta b';
+    dom.btnScanX.textContent = '⇄ Recorrer todas las capas';
     dom.sliderX0.value = String(clamped);
     syncUIAndRedraw();
   };
@@ -983,8 +983,8 @@ function switchCase(caseId) {
   // Detener animaciones en curso
   state.animatingSweep = false;
   state.animatingScanX = false;
-  dom.btnPlaySweep.textContent = '▶ Animar revolución (0° → 360°)';
-  dom.btnScanX.textContent = '⇄ Barrer capas de a hasta b';
+  dom.btnPlaySweep.textContent = '▶ Animar giro (0° → 360°)';
+  dom.btnScanX.textContent = '⇄ Recorrer todas las capas';
 
   // Ajustar rango del slider x0 al nuevo intervalo [a, b]
   const margin = (cfg.b - cfg.a) * 0.012;
@@ -1005,17 +1005,12 @@ function switchCase(caseId) {
   });
 
   // Paso a paso correspondiente
-  dom.walkthroughTitle.textContent = `Resolución Paso a Paso · ${cfg.title}`;
-  dom.stepsCaseA.style.display = caseId === 'a' ? 'flex' : 'none';
-  dom.stepsCaseB.style.display = caseId === 'b' ? 'flex' : 'none';
+  dom.walkthroughTitle.textContent = `Solución Paso a Paso · ${cfg.title}`;
+  dom.stepsCaseA.style.display = caseId === 'a' ? 'grid' : 'none';
+  dom.stepsCaseB.style.display = caseId === 'b' ? 'grid' : 'none';
 
-  // Actualizar badge 2D con KaTeX
-  dom.badge2DFunc.innerHTML = cfg.funcBadgeLatex;
-  if (window.renderMathInElement) {
-    window.renderMathInElement(dom.badge2DFunc, {
-      delimiters: [{ left: '\\(', right: '\\)', display: false }]
-    });
-  }
+  // Actualizar badge 2D limpio sin LaTeX
+  dom.badge2DFunc.textContent = cfg.funcBadgeText;
 
   buildHelpers3D(cfg);
   resetCameraForCase();
@@ -1031,7 +1026,7 @@ function bindEvents() {
 
   dom.sliderAngle.addEventListener('input', (e) => {
     state.animatingSweep = false;
-    dom.btnPlaySweep.textContent = '▶ Animar revolución (0° → 360°)';
+    dom.btnPlaySweep.textContent = '▶ Animar giro (0° → 360°)';
     state.angleDeg = Number(e.target.value);
     syncUIAndRedraw();
   });
@@ -1039,17 +1034,17 @@ function bindEvents() {
   dom.btnPlaySweep.addEventListener('click', () => {
     if (state.animatingSweep) {
       state.animatingSweep = false;
-      dom.btnPlaySweep.textContent = '▶ Animar revolución (0° → 360°)';
+      dom.btnPlaySweep.textContent = '▶ Animar giro (0° → 360°)';
     } else {
       if (state.angleDeg >= 359) state.angleDeg = 0;
       state.animatingSweep = true;
-      dom.btnPlaySweep.textContent = '⏸ Pausar revolución';
+      dom.btnPlaySweep.textContent = '⏸ Pausar giro';
     }
   });
 
   dom.btnCutaway.addEventListener('click', () => {
     state.animatingSweep = false;
-    dom.btnPlaySweep.textContent = '▶ Animar revolución (0° → 360°)';
+    dom.btnPlaySweep.textContent = '▶ Animar giro (0° → 360°)';
     state.angleDeg = state.angleDeg === 270 ? 360 : 270;
     dom.sliderAngle.value = String(state.angleDeg);
     syncUIAndRedraw();
@@ -1057,7 +1052,7 @@ function bindEvents() {
 
   dom.sliderX0.addEventListener('input', (e) => {
     state.animatingScanX = false;
-    dom.btnScanX.textContent = '⇄ Barrer capas de a hasta b';
+    dom.btnScanX.textContent = '⇄ Recorrer todas las capas';
     state.x0 = Number(e.target.value);
     syncUIAndRedraw();
   });
@@ -1067,8 +1062,8 @@ function bindEvents() {
     state.showSampleShell = true;
     dom.chkSampleShell.checked = true;
     dom.btnScanX.textContent = state.animatingScanX
-      ? '⏸ Pausar barrido de capas'
-      : '⇄ Barrer capas de a hasta b';
+      ? '⏸ Pausar recorrido'
+      : '⇄ Recorrer todas las capas';
   });
 
   dom.sliderN.addEventListener('input', (e) => {
@@ -1139,7 +1134,7 @@ function animate(now) {
     if (state.angleDeg >= 360) {
       state.angleDeg = 360;
       state.animatingSweep = false;
-      dom.btnPlaySweep.textContent = '▶ Animar revolución (0° → 360°)';
+      dom.btnPlaySweep.textContent = '▶ Animar giro (0° → 360°)';
     }
     dom.sliderAngle.value = String(Math.round(state.angleDeg));
     needsSync = true;
@@ -1184,21 +1179,23 @@ function animate(now) {
    ARRANQUE INICIAL
    ========================================================================= */
 function initApp() {
-  // Renderizar fórmulas LaTeX con KaTeX cuando haya cargado
-  const tryRenderKatex = () => {
-    if (window.renderMathInElement) {
-      window.renderMathInElement(document.body, {
-        delimiters: [
-          { left: '\\[', right: '\\]', display: true },
-          { left: '\\(', right: '\\)', display: false }
-        ],
-        throwOnError: false
+  // Renderizar de forma determinista únicamente los bloques .math-tex con katex.render
+  const renderAllMath = () => {
+    if (window.katex) {
+      document.querySelectorAll('.math-tex').forEach((el) => {
+        const tex = el.dataset.rawTex || el.textContent.trim();
+        el.dataset.rawTex = tex;
+        const displayMode = el.dataset.display === 'true';
+        window.katex.render(tex, el, {
+          displayMode,
+          throwOnError: false
+        });
       });
     } else {
-      setTimeout(tryRenderKatex, 80);
+      setTimeout(renderAllMath, 60);
     }
   };
-  tryRenderKatex();
+  renderAllMath();
 
   init3D();
   bindEvents();

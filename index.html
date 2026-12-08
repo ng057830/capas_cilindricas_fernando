@@ -3,14 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Volúmenes de Revolución · Método de las Capas Cilíndricas</title>
+  <title>Volúmenes de Revolución · Capas Cilíndricas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <link rel="stylesheet" href="styles.css" />
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <script type="importmap">
     {
       "imports": {
@@ -22,21 +20,21 @@
 </head>
 <body>
   <div class="wrap">
-    <!-- Encabezado principal -->
+    <!-- Encabezado principal limpio y directo -->
     <header class="top-header">
-      <div>
-        <div class="brand-badge">Laboratorio Visual 3D · Cálculo Integral</div>
+      <div class="header-titles">
+        <div class="brand-badge">Cálculo Integral · 3D Interactivo</div>
         <h1>Volúmenes de Revolución: Capas Cilíndricas</h1>
-        <p>Giro alrededor del eje de ordenadas (\(Y\)) · Visualización animada de la rotación y del diferencial de volumen \(dV\)</p>
+        <p>Giro alrededor del eje Y</p>
       </div>
       <div class="case-tabs" role="tablist">
         <button class="case-tab active" id="tab-a" data-case="a" type="button">
-          Apartado a) · \(x = (y-2)^2\)
-          <span>Límites \(x \in [0, 4]\) · \(V = \frac{32\pi}{5} \approx 20{,}11\text{ u}^3\)</span>
+          <span class="tab-title">Apartado a)</span>
+          <span class="tab-sub">Parábola · [0, 4]</span>
         </button>
         <button class="case-tab" id="tab-b" data-case="b" type="button">
-          Apartado b) · \(y = \sqrt[3]{x}\)
-          <span>Límites \(x \in [1, 8]\) · \(V = \frac{762\pi}{7} \approx 341{,}99\text{ u}^3\)</span>
+          <span class="tab-title">Apartado b)</span>
+          <span class="tab-sub">Raíz cúbica · [1, 8]</span>
         </button>
       </div>
     </header>
@@ -45,59 +43,56 @@
     <section class="formula-banner">
       <div class="card">
         <h2 class="card-title">
-          <span>Método de las Capas Cilíndricas (Giro eje \(Y\))</span>
-          <span class="pill pill-blue">Radio \(r(x) = x\)</span>
+          <span>Fórmula de las Capas Cilíndricas</span>
+          <span class="pill pill-blue">Radio r = x</span>
         </h2>
         <div class="core-idea">
           <div class="core-idea-text">
-            Al dividir la región plana en franjas verticales de grosor \(dx\) y girarlas alrededor del eje \(Y\), cada franja engendra un <strong>tubo o corteza cilíndrica</strong> de perímetro \(2\pi r\), altura \(h\) y espesor \(dx\).
+            Cada franja vertical de radio <strong>r</strong>, altura <strong>h</strong> y grosor <strong>dx</strong> gira alrededor del eje Y formando un tubo cilíndrico.
           </div>
           <div class="core-idea-box">
-            <div>\(dV = 2\pi\,r(x)\,h(x)\,dx\)</div>
-            <div style="margin-top:4px; font-weight:700; color:#1d4ed8;">
-              \[ V = 2\pi \int_a^b r(x)\cdot h(x)\,dx \]
-            </div>
+            <div class="math-tex" data-display="true">V = 2\pi \int_a^b r(x)\cdot h(x)\,dx</div>
           </div>
         </div>
       </div>
 
       <div class="card">
         <h2 class="card-title">
-          <span>Medidor Didáctico de Volumen</span>
+          <span>Volumen del Sólido</span>
           <span class="pill pill-teal" id="active-case-pill">Apartado a)</span>
         </h2>
         <div class="metrics-grid">
           <div class="metric-box">
-            <div class="metric-label">Volumen Exacto (\(V\))</div>
+            <div class="metric-label">Volumen Exacto</div>
             <div class="metric-val highlight-exact" id="kpi-exact">20,11 u³</div>
             <div class="metric-sub" id="kpi-exact-frac">32π / 5</div>
           </div>
           <div class="metric-box">
-            <div class="metric-label">Suma de \(N\) Capas</div>
+            <div class="metric-label">Suma de N Capas</div>
             <div class="metric-val highlight-riemann" id="kpi-riemann">20,10 u³</div>
-            <div class="metric-sub" id="kpi-riemann-sub">N = 8 capas · Error: 0,05%</div>
+            <div class="metric-sub" id="kpi-riemann-sub">N = 10 · Error: 0,05%</div>
           </div>
           <div class="metric-box">
-            <div class="metric-label">Volumen Barrido (\(\theta\))</div>
+            <div class="metric-label">Volumen Girado</div>
             <div class="metric-val highlight-shell" id="kpi-swept">20,11 u³</div>
-            <div class="metric-sub" id="kpi-swept-sub">Giro actual: 360° (100%)</div>
+            <div class="metric-sub" id="kpi-swept-sub">Giro: 360° (100%)</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Panel de Controles Interactivos -->
+    <!-- Panel de Controles Interactivos (sin LaTeX innecesario) -->
     <section class="card controls-card">
       <div class="controls-grid">
         <!-- Control 1: Rotación alrededor del eje Y -->
         <div class="control-group">
           <div class="control-header">
-            <span>1. Ángulo de rotación (\(\theta\) alrededor de \(Y\))</span>
+            <span>1. Rotación alrededor del eje Y</span>
             <span class="control-val" id="lbl-angle">360°</span>
           </div>
           <input type="range" id="slider-angle" min="0" max="360" step="1" value="360" />
           <div class="btn-row">
-            <button class="btn btn-primary" id="btn-play-sweep" type="button">▶ Animar revolución (0° → 360°)</button>
+            <button class="btn btn-primary" id="btn-play-sweep" type="button">▶ Animar giro (0° → 360°)</button>
             <button class="btn btn-outline" id="btn-cutaway" type="button">Corte 270°</button>
           </div>
         </div>
@@ -105,24 +100,24 @@
         <!-- Control 2: Posición de la franja / capa muestra -->
         <div class="control-group">
           <div class="control-header">
-            <span>2. Explorar capa cilíndrica en \(x_0\)</span>
-            <span class="control-val" id="lbl-x0">x₀ = 1,80</span>
+            <span>2. Posición de la capa muestra</span>
+            <span class="control-val" id="lbl-x0">x₀ = 1,60</span>
           </div>
-          <input type="range" id="slider-x0" min="0.05" max="3.95" step="0.01" value="1.80" />
+          <input type="range" id="slider-x0" min="0.05" max="3.95" step="0.01" value="1.60" />
           <div class="btn-row">
-            <button class="btn btn-amber" id="btn-scan-x" type="button">⇄ Barrer capas de \(a\) hasta \(b\)</button>
+            <button class="btn btn-amber" id="btn-scan-x" type="button">⇄ Recorrer todas las capas</button>
           </div>
         </div>
 
         <!-- Control 3: Suma de Riemann de N capas -->
         <div class="control-group">
           <div class="control-header">
-            <span>3. Aproximación por \(N\) capas (\(\sum \Delta V_i\))</span>
+            <span>3. Cantidad de capas (suma)</span>
             <span class="control-val" id="lbl-n">N = 10 capas</span>
           </div>
           <input type="range" id="slider-n" min="1" max="50" step="1" value="10" />
           <div class="btn-row">
-            <button class="btn btn-teal" id="btn-toggle-shells" type="button">Mostrar / Ocultar \(N\) tubos 3D</button>
+            <button class="btn btn-teal" id="btn-toggle-shells" type="button">Ver N tubos en 3D</button>
           </div>
         </div>
       </div>
@@ -130,22 +125,22 @@
       <div class="toggles-row">
         <label class="check-label">
           <input type="checkbox" id="chk-solid" checked />
-          Mostrar sólido continuo
+          Sólido continuo
         </label>
         <label class="check-label">
           <input type="checkbox" id="chk-sample-shell" checked />
-          Destacar capa muestra en \(x_0\) (naranja)
+          Capa muestra naranja
         </label>
         <label class="check-label">
           <input type="checkbox" id="chk-n-shells" />
-          Ver suma discreta de \(N\) capas en 3D
+          Suma de N tubos 3D
         </label>
         <label class="check-label">
           <input type="checkbox" id="chk-autorotate" checked />
-          Giro suave de cámara 3D
+          Rotación suave de cámara
         </label>
         <button class="btn btn-outline" id="btn-reset-cam" type="button" style="margin-left:auto; padding:5px 11px; font-size:0.79rem;">
-          Centrar cámara 3D
+          Centrar cámara
         </button>
       </div>
     </section>
@@ -155,68 +150,66 @@
       <!-- Lienzo 2D -->
       <div class="card">
         <h3 class="card-title">
-          <span>Región Generatriz en el Plano \(XY\)</span>
-          <span class="pill pill-amber" id="badge-2d-func">\(y = 2 - \sqrt{x}\)</span>
+          <span>Región Plana 2D</span>
+          <span class="pill pill-amber" id="badge-2d-func">y = 2 − √x</span>
         </h3>
         <div class="canvas-box">
           <canvas id="canvas-2d"></canvas>
-          <div class="canvas-overlay-badge" id="overlay-2d-info">Franja vertical en x₀ = 1,80</div>
+          <div class="canvas-overlay-badge" id="overlay-2d-info">Franja en x₀ = 1,60</div>
         </div>
         <div class="legend-2d">
-          <span class="legend-item"><i class="dot" style="background:#16a34a;"></i> Eje de giro (Eje \(Y\))</span>
-          <span class="legend-item"><i class="dot" style="background:#2563eb;"></i> Región acotada</span>
-          <span class="legend-item"><i class="dot" style="background:#f59e0b;"></i> Franja muestra (\(r = x_0\), \(h(x_0)\))</span>
-          <span class="legend-item"><i class="dot" style="background:#94a3b8;"></i> Partición en \(N\) franjas</span>
+          <span class="legend-item"><i class="dot" style="background:#16a34a;"></i> Eje Y (giro)</span>
+          <span class="legend-item"><i class="dot" style="background:#2563eb;"></i> Región</span>
+          <span class="legend-item"><i class="dot" style="background:#f59e0b;"></i> Franja actual</span>
+          <span class="legend-item"><i class="dot" style="background:#94a3b8;"></i> N divisiones</span>
         </div>
       </div>
 
       <!-- Lienzo 3D -->
       <div class="card">
         <h3 class="card-title">
-          <span>Sólido de Revolución 3D alrededor del Eje \(Y\)</span>
-          <span class="pill pill-violet" id="badge-3d-info">Interactivo · Arrastra para rotar</span>
+          <span>Sólido de Revolución 3D</span>
+          <span class="pill pill-violet">Arrastra con el ratón</span>
         </h3>
         <div class="canvas-box dark-3d" id="container-3d">
           <div class="canvas-overlay-badge" id="overlay-3d-info">Sólido completo (360°)</div>
-          <div class="canvas-hint">🖱️ Arrastra para orbitar · Rueda para zoom</div>
+          <div class="canvas-hint">🖱️ Arrastra para rotar · Rueda para zoom</div>
         </div>
         <div class="legend-2d">
-          <span class="legend-item"><i class="dot" style="background:#22c55e;"></i> Eje \(Y\) (vertical de giro)</span>
-          <span class="legend-item"><i class="dot" style="background:#3b82f6;"></i> Sólido barrido (\(\theta\))</span>
-          <span class="legend-item"><i class="dot" style="background:#f59e0b;"></i> Capa cilíndrica en \(x_0\)</span>
+          <span class="legend-item"><i class="dot" style="background:#22c55e;"></i> Eje Y</span>
+          <span class="legend-item"><i class="dot" style="background:#3b82f6;"></i> Sólido 3D</span>
+          <span class="legend-item"><i class="dot" style="background:#f59e0b;"></i> Capa cilíndrica</span>
           <span class="legend-item" id="hole-indicator" style="display:none; color:#e11d48; font-weight:700;">
-            ● Hueco cilíndrico interior de radio \(r = 1\)
+            ● Hueco interior (radio 1)
           </span>
         </div>
       </div>
     </section>
 
-    <!-- Sección Didáctica: Cómo nace la fórmula (Desenrollar una capa) + Resumen Comparativo -->
+    <!-- Sección Didáctica: Desenrollar una capa + Resumen Comparativo -->
     <section class="didactic-grid">
       <!-- Despliegue de la capa cilíndrica -->
       <div class="card">
         <h3 class="card-title">
-          <span>¿Por qué \(dV = 2\pi r \cdot h \cdot dx\)? — Desenrollando la capa actual</span>
-          <button class="btn btn-amber" id="btn-animate-unroll" type="button" style="padding:5px 11px; font-size:0.78rem;">
-            ✂️ Cortar y desenrollar capa
+          <span>¿De dónde sale dV = 2πr · h · dx?</span>
+          <button class="btn btn-amber" id="btn-animate-unroll" type="button" style="padding:6px 12px; font-size:0.8rem;">
+            ✂️ Cortar y extender tubo
           </button>
         </h3>
-        <p style="margin:0 0 10px; font-size:0.87rem; color:var(--muted);">
-          Si cortamos verticalmente el tubo naranja de radio \(r = x_0\) y lo extendemos sobre una mesa, se convierte en una <strong>lámina rectangular (ortoedro)</strong> de largo \(2\pi r\), alto \(h(x_0)\) y grosor \(\Delta x\):
+        <p style="margin:0 0 10px; font-size:0.88rem; color:var(--muted);">
+          Al cortar y estirar el tubo naranja se obtiene una placa rectangular de largo <strong>2πr</strong>, alto <strong>h</strong> y grosor <strong>Δx</strong>:
         </p>
         <div class="unroll-canvas-wrap">
           <canvas id="canvas-unroll"></canvas>
         </div>
-        <div class="shell-calc-strip" id="shell-live-formula">
-          <!-- Rellenado dinámicamente -->
-        </div>
+        <div class="shell-calc-strip" id="shell-live-formula"></div>
       </div>
 
-      <!-- Tabla comparativa de ambos ejercicios -->
+      <!-- Tabla comparativa limpia -->
       <div class="card">
         <h3 class="card-title">
-          <span>Resumen Comparativo de los Dos Sólidos</span>
-          <span class="pill pill-green">Idea clave</span>
+          <span>Comparativa de Resultados</span>
+          <span class="pill pill-green">Resumen</span>
         </h3>
         <div class="summary-table-wrap">
           <table class="summary-table" id="comparison-table">
@@ -229,34 +222,29 @@
             </thead>
             <tbody>
               <tr>
-                <td><strong>Curva frontera</strong></td>
-                <td>\(x = (y-2)^2 \implies y = 2 - \sqrt{x}\)</td>
-                <td>\(y = \sqrt[3]{x} = x^{1/3}\)</td>
-              </tr>
-              <tr>
                 <td><strong>Eje de giro</strong></td>
-                <td>Eje \(Y\) (\(x = 0\))</td>
-                <td>Eje \(Y\) (\(x = 0\))</td>
+                <td>Eje Y</td>
+                <td>Eje Y</td>
               </tr>
               <tr>
-                <td><strong>Radio \(r(x)\)</strong></td>
-                <td>\(x\)</td>
-                <td>\(x\)</td>
+                <td><strong>Radio r(x)</strong></td>
+                <td><span class="math-tex">x</span></td>
+                <td><span class="math-tex">x</span></td>
               </tr>
               <tr>
-                <td><strong>Altura \(h(x)\)</strong></td>
-                <td>\(2 - \sqrt{x}\)</td>
-                <td>\(\sqrt[3]{x}\)</td>
+                <td><strong>Altura h(x)</strong></td>
+                <td><span class="math-tex">2 - \sqrt{x}</span></td>
+                <td><span class="math-tex">\sqrt[3]{x}</span></td>
               </tr>
               <tr>
-                <td><strong>Límites \([a, b]\)</strong></td>
-                <td>\([0, 4]\) (macizo en el centro)</td>
-                <td>\([1, 8]\) (hueco interior \(r=1\))</td>
+                <td><strong>Límites [a, b]</strong></td>
+                <td>0 a 4 (macizo)</td>
+                <td>1 a 8 (hueco r = 1)</td>
               </tr>
               <tr>
                 <td><strong>Volumen exacto</strong></td>
-                <td>\(\dfrac{32\pi}{5}\text{ u}^3\)</td>
-                <td>\(\dfrac{762\pi}{7}\text{ u}^3\)</td>
+                <td><span class="math-tex">\dfrac{32\pi}{5}</span></td>
+                <td><span class="math-tex">\dfrac{762\pi}{7}</span></td>
               </tr>
               <tr>
                 <td><strong>Volumen aprox.</strong></td>
@@ -267,123 +255,83 @@
           </table>
         </div>
         <div class="fundamental-note">
-          <strong>Idea fundamental:</strong> En ambos apartados el radio de cada capa cilíndrica es exactamente el mismo, \(r(x) = x\), porque el giro se produce alrededor del eje \(Y\). Lo único que cambia es la altura \(h(x)\) de cada franja vertical y el intervalo \([a, b]\) de integración.
+          <strong>Idea clave:</strong> En ambos ejercicios el radio es <strong>r(x) = x</strong> porque giran respecto al eje Y. Solo cambian la altura <strong>h(x)</strong> y los límites de integración.
         </div>
       </div>
     </section>
 
-    <!-- Resolución Paso a Paso Dinámica -->
+    <!-- Resolución Paso a Paso concisa y con bloques matemáticos limpios -->
     <section class="card">
       <h2 class="card-title">
-        <span id="walkthrough-title">Resolución Paso a Paso · Apartado a)</span>
-        <span class="pill pill-blue">Desarrollo analítico completo</span>
+        <span id="walkthrough-title">Solución Paso a Paso · Apartado a)</span>
+        <span class="pill pill-blue">Cálculo analítico</span>
       </h2>
 
       <!-- Pasos del Apartado A -->
-      <div id="steps-case-a" class="steps-list">
+      <div id="steps-case-a" class="steps-grid">
         <div class="step-item">
-          <span class="step-badge">Paso 1 · Despejar \(y\) en función de \(x\)</span>
-          <h4>Elegimos la rama inferior de la parábola \(x = (y-2)^2\)</h4>
-          <p>Como integramos respecto a \(x\) (franjas verticales de grosor \(dx\)), despejamos \(y\):</p>
-          <div class="math-block">
-            \[ x = (y-2)^2 \implies y - 2 = \pm\sqrt{x} \implies y = 2 \pm \sqrt{x} \]
-          </div>
-          <p>Obtenemos dos ramas: \(y_1 = 2 + \sqrt{x}\) (superior) e \(y_2 = 2 - \sqrt{x}\) (inferior). La rama que encierra una región acotada junto con los ejes \(x=0\) e \(y=0\) es la rama inferior:</p>
-          <div class="math-block">
-            \[ \boxed{y = 2 - \sqrt{x}} \]
-          </div>
+          <span class="step-badge">Paso 1 · Despejar y</span>
+          <p>De la curva dada despejamos <strong>y</strong> en función de <strong>x</strong> y tomamos la rama inferior que cierra con los ejes:</p>
+          <div class="math-block math-tex" data-display="true">x = (y-2)^2 \implies y = 2 - \sqrt{x}</div>
         </div>
 
         <div class="step-item">
-          <span class="step-badge">Paso 2 · Límites de integración</span>
-          <h4>Puntos de corte con los ejes coordenados</h4>
-          <p>Corte con el eje \(Y\) (\(x = 0\)): \(y = 2 - \sqrt{0} = 2 \implies A = (0, 2)\).<br/>
-             Corte con el eje \(X\) (\(y = 0\)): \(0 = 2 - \sqrt{x} \implies \sqrt{x} = 2 \implies x = 4 \implies B = (4, 0)\).</p>
-          <div class="math-block">
-            \[ \boxed{a = 0, \qquad b = 4} \]
-          </div>
+          <span class="step-badge">Paso 2 · Límites y dimensiones</span>
+          <p>La curva corta a los ejes en <strong>(0, 2)</strong> y <strong>(4, 0)</strong>. Para cada franja vertical:</p>
+          <div class="math-block math-tex" data-display="true">a = 0,\quad b = 4 \qquad \Big| \qquad r(x) = x,\quad h(x) = 2 - \sqrt{x}</div>
         </div>
 
         <div class="step-item">
-          <span class="step-badge">Paso 3 · Radio y altura de la capa cilíndrica</span>
-          <h4>Dimensiones de una franja vertical situada en la abscisa \(x\)</h4>
-          <p><strong>Radio \(r(x)\):</strong> distancia horizontal desde el eje \(Y\) (\(x=0\)) hasta la franja: \(r(x) = x - 0 = x\).<br/>
-             <strong>Altura \(h(x)\):</strong> diferencia entre la curva superior y el eje \(X\) (\(y=0\)): \(h(x) = (2 - \sqrt{x}) - 0 = 2 - \sqrt{x}\).</p>
-          <div class="math-block">
-            \[ \boxed{r(x) = x} \qquad \text{y} \qquad \boxed{h(x) = 2 - \sqrt{x}} \]
-          </div>
+          <span class="step-badge">Paso 3 · Plantear la integral</span>
+          <p>Sustituimos el radio y la altura en la fórmula del volumen:</p>
+          <div class="math-block math-tex" data-display="true">V = 2\pi \int_0^4 x(2 - \sqrt{x})\,dx = 2\pi \int_0^4 \left(2x - x^{3/2}\right)dx</div>
         </div>
 
         <div class="step-item">
-          <span class="step-badge">Paso 4 y Paso 5 · Planteamiento y cálculo de la integral</span>
-          <h4>Aplicamos la fórmula \(V = 2\pi \int_a^b r(x)\,h(x)\,dx\) y la regla de Barrow</h4>
-          <div class="math-block">
-            \[ V = 2\pi \int_0^4 x(2 - \sqrt{x})\,dx = 2\pi \int_0^4 \left(2x - x^{3/2}\right)dx \]
-          </div>
-          <div class="math-block">
-            \[ V = 2\pi \left[ x^2 - \frac{2}{5}x^{5/2} \right]_0^4 = 2\pi \left( 4^2 - \frac{2}{5}\cdot 4^{5/2} - 0 \right) = 2\pi \left( 16 - \frac{64}{5} \right) = 2\pi \left( \frac{16}{5} \right) \]
-          </div>
+          <span class="step-badge">Paso 4 · Integrar y evaluar</span>
+          <p>Integramos término a término y aplicamos Barrow entre 0 y 4:</p>
+          <div class="math-block math-tex" data-display="true">V = 2\pi \left[ x^2 - \frac{2}{5}x^{5/2} \right]_0^4 = 2\pi\left(16 - \frac{64}{5}\right) = \frac{32\pi}{5}</div>
           <div class="result-highlight">
-            <div>
-              <strong>Volumen exacto del sólido a):</strong>
-              <span style="margin-left:8px;">\(\displaystyle V = \frac{32\pi}{5}\;\text{u}^3\)</span>
-            </div>
-            <div class="result-big">20,11 u³</div>
+            <span>Resultado final Apartado a)</span>
+            <span class="result-big">32π/5 ≈ 20,11 u³</span>
           </div>
         </div>
       </div>
 
       <!-- Pasos del Apartado B -->
-      <div id="steps-case-b" class="steps-list" style="display:none;">
+      <div id="steps-case-b" class="steps-grid" style="display:none;">
         <div class="step-item">
-          <span class="step-badge">Paso 1 · Identificar la función</span>
-          <h4>Expresamos la raíz cúbica en forma potencial</h4>
-          <p>La variable \(y\) ya viene despejada en función de \(x\) y la región queda cerrada inferiormente por el eje de abscisas (\(y = 0\)):</p>
-          <div class="math-block">
-            \[ y = \sqrt[3]{x} \implies \boxed{y = x^{1/3}} \]
-          </div>
+          <span class="step-badge">Paso 1 · Función en forma de potencia</span>
+          <p>La variable <strong>y</strong> ya está despejada:</p>
+          <div class="math-block math-tex" data-display="true">y = \sqrt[3]{x} = x^{1/3}</div>
         </div>
 
         <div class="step-item">
-          <span class="step-badge">Paso 2 · Límites de integración</span>
-          <h4>Rectas verticales \(x = 1\) y \(x = 8\)</h4>
-          <p>La región empieza en \(x = 1\) (donde \(y = \sqrt[3]{1} = 1\)) y termina en \(x = 8\) (donde \(y = \sqrt[3]{8} = 2\)). Como \(a = 1 > 0\), al girar alrededor del eje \(Y\) queda un <strong>hueco cilíndrico central de radio 1</strong>.</p>
-          <div class="math-block">
-            \[ \boxed{a = 1, \qquad b = 8} \]
-          </div>
+          <span class="step-badge">Paso 2 · Límites y dimensiones</span>
+          <p>Entre las rectas verticales <strong>x = 1</strong> y <strong>x = 8</strong> (queda un hueco interior de radio 1):</p>
+          <div class="math-block math-tex" data-display="true">a = 1,\quad b = 8 \qquad \Big| \qquad r(x) = x,\quad h(x) = x^{1/3}</div>
         </div>
 
         <div class="step-item">
-          <span class="step-badge">Paso 3 · Radio y altura de la capa cilíndrica</span>
-          <h4>Dimensiones de cada tubo cilíndrico para \(x \in [1, 8]\)</h4>
-          <p><strong>Radio \(r(x)\):</strong> distancia al eje \(Y\): \(r(x) = x - 0 = x\).<br/>
-             <strong>Altura \(h(x)\):</strong> distancia entre \(y = \sqrt[3]{x}\) y el eje de abscisas \(y = 0\): \(h(x) = x^{1/3}\).</p>
-          <div class="math-block">
-            \[ \boxed{r(x) = x} \qquad \text{y} \qquad \boxed{h(x) = x^{1/3}} \]
-          </div>
+          <span class="step-badge">Paso 3 · Plantear la integral</span>
+          <p>Multiplicamos potencias de igual base en el integrando:</p>
+          <div class="math-block math-tex" data-display="true">V = 2\pi \int_1^8 x \cdot x^{1/3}\,dx = 2\pi \int_1^8 x^{4/3}\,dx</div>
         </div>
 
         <div class="step-item">
-          <span class="step-badge">Paso 4 y Paso 5 · Planteamiento y cálculo de la integral</span>
-          <h4>Producto de potencias \(x^1 \cdot x^{1/3} = x^{4/3}\) y regla de Barrow</h4>
-          <div class="math-block">
-            \[ V = 2\pi \int_1^8 x \cdot x^{1/3}\,dx = 2\pi \int_1^8 x^{4/3}\,dx = 2\pi \left[ \frac{3}{7}x^{7/3} \right]_1^8 \]
-          </div>
-          <div class="math-block">
-            \[ V = \frac{6\pi}{7}\left( 8^{7/3} - 1^{7/3} \right) = \frac{6\pi}{7}\left( (\sqrt[3]{8})^7 - 1 \right) = \frac{6\pi}{7}(128 - 1) = \frac{6\pi}{7}\cdot 127 \]
-          </div>
+          <span class="step-badge">Paso 4 · Integrar y evaluar</span>
+          <p>Integramos y evaluamos entre 1 y 8 (<span class="math-tex">8^{7/3} = 2^7 = 128</span>):</p>
+          <div class="math-block math-tex" data-display="true">V = 2\pi \left[ \frac{3}{7}x^{7/3} \right]_1^8 = \frac{6\pi}{7}(128 - 1) = \frac{762\pi}{7}</div>
           <div class="result-highlight">
-            <div>
-              <strong>Volumen exacto del sólido b):</strong>
-              <span style="margin-left:8px;">\(\displaystyle V = \frac{762\pi}{7}\;\text{u}^3\)</span>
-            </div>
-            <div class="result-big">341,99 u³</div>
+            <span>Resultado final Apartado b)</span>
+            <span class="result-big">762π/7 ≈ 341,99 u³</span>
           </div>
         </div>
       </div>
     </section>
   </div>
 
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
