@@ -87,7 +87,11 @@ const state = {
   scanDirection: 1,
 
   unrollProgress: 1,
-  animatingUnroll: false
+  animatingUnroll: false,
+
+  // Animación del desglose de arandela (0 = disco grande, 0.45 = marcar hueco, 1 = extraer cilindro interior)
+  washerPhase: 1,
+  animatingWasher: false
 };
 
 function fmt(num, digits = 2) {
@@ -157,6 +161,10 @@ const dom = {
   anatomyDesc: document.getElementById('anatomy-desc'),
   canvasUnroll: document.getElementById('canvas-unroll'),
   btnAnimateUnroll: document.getElementById('btn-animate-unroll'),
+  washerPhaseControls: document.getElementById('washer-phase-controls'),
+  sliderWasherPhase: document.getElementById('slider-washer-phase'),
+  lblWasherPhase: document.getElementById('lbl-washer-phase'),
+  phasePills: document.querySelectorAll('.phase-pill'),
   shellLiveFormula: document.getElementById('shell-live-formula'),
 
   comparisonTable: document.getElementById('comparison-table'),
@@ -1217,132 +1225,332 @@ function drawAnatomyCanvas() {
       </div>
     `;
   } else {
-    /* ---------- ANATOMÍA DE UNA ARANDELA (MONEDA CON AGUJERO EN EJE X) ---------- */
+    /* ---------- DESGLOSE 3D ANIMADO DE UNA ARANDELA (CILINDRO EXTERIOR − CILINDRO INTERIOR) ---------- */
     const R = cfg.R(state.x0); // 4
-    const r = cfg.r(state.x0); // 3x0²
-    const areaFace = Math.PI * (R * R - r * r);
-    const dV = areaFace * dx;
+    const r = cfg.r(state.x0); // 3x₀²
+    const areaExt = Math.PI * R * R;
+    const areaInt = Math.PI * r * r;
+    const areaWasher = areaExt - areaInt;
+    const vExt = areaExt * dx;
+    const vInt = areaInt * dx;
+    const dV = areaWasher * dx;
 
-    // 1) Vista frontal de la moneda (círculo exterior R = 4 menos agujero interior r = 3x₀²)
-    const cx1 = W * 0.27;
-    const cy1 = H * 0.49;
-    const maxPxR = Math.min(72, H * 0.34);
-    const pxR = maxPxR;
-    const pxr = Math.max(0, (r / R) * maxPxR);
+    const p = state.washerPhase; // [0, 1]
+    const ease = (x) => {
+      const c = Math.max(0, Math.min(1, x));
+      return c * c * (3 - 2 * c);
+    };
 
-    // Anillo naranja relleno con agujero interior recortado (regla evenodd)
-    ctx.beginPath();
-    ctx.arc(cx1, cy1, pxR, 0, Math.PI * 2, false);
-    if (pxr > 0.5) {
-      ctx.arc(cx1, cy1, pxr, 0, Math.PI * 2, true);
-    }
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.82)';
-    ctx.fill('evenodd');
+    // Fases de animación:
+    // tMark: 0 -> 1 en p ∈ [0.22, 0.50] (aparece el cilindro rojo del hueco)
+    // tSlide: 0 -> 1 en p ∈ [0.52, 1.00] (el cilindro rojo sale deslizado hacia la derecha)
+    const tMark = ease((p - 0.22) / 0.28);
+    const tSlide = ease((p - 0.52) / 0.48);
 
-    // Contorno exterior R
-    ctx.beginPath();
-    ctx.arc(cx1, cy1, pxR, 0, Math.PI * 2);
-    ctx.strokeStyle = '#6d28d9';
-    ctx.lineWidth = 2.4;
-    ctx.stroke();
+    // Parámetros de proyección oblicua (moneda tumbada de canto sobre el eje X)
+    const cy = H * 0.50;
+    const maxRy = Math.min(68, H * 0.27);
+    const rxRatio = 0.36; // perspectiva de las caras circulares
+    const thickPx = Math.max(24, Math.min(44, 24 + dx * 48)); // grosor visible ("altura" Δx)
 
-    // Contorno interior r (hueco)
-    if (pxr > 1) {
+    const outerRy = maxRy;
+    const outerRx = outerRy * rxRatio;
+    const innerRy = Math.max(0, (r / R) * maxRy);
+    const innerRx = innerRy * rxRatio;
+
+    // Posición base izquierda (el disco exterior / arandela)
+    const leftCx = W * 0.30 - thickPx * 0.5;
+    // El cilindro interior arranca dentro y se desliza hacia la derecha hasta W * 0.72
+    const targetRightCx = W * 0.73 - thickPx * 0.5;
+    const innerCx = leftCx + (targetRightCx - leftCx) * tSlide;
+
+    // Helper: cilindro sólido horizontal tumbado entre [x0, x0 + thick]
+    const drawSolidDiskX = (x0, ry, bodyFill, faceFill, backFill, strokeCol, alpha = 1) => {
+      if (ry < 0.8) return;
+      const rx = ry * rxRatio;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // Cara trasera
       ctx.beginPath();
-      ctx.arc(cx1, cy1, pxr, 0, Math.PI * 2);
-      ctx.strokeStyle = '#e11d48';
-      ctx.lineWidth = 2.2;
+      ctx.ellipse(x0, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = backFill;
+      ctx.fill();
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
+
+      // Cuerpo cilíndrico lateral (grosor Δx)
+      ctx.beginPath();
+      ctx.moveTo(x0, cy - ry);
+      ctx.lineTo(x0 + thickPx, cy - ry);
+      ctx.ellipse(x0 + thickPx, cy, rx, ry, 0, -Math.PI / 2, Math.PI / 2, false);
+      ctx.lineTo(x0, cy + ry);
+      ctx.ellipse(x0, cy, rx, ry, 0, Math.PI / 2, -Math.PI / 2, true);
+      ctx.closePath();
+      ctx.fillStyle = bodyFill;
+      ctx.fill();
+      ctx.stroke();
+
+      // Cara delantera
+      ctx.beginPath();
+      ctx.ellipse(x0 + thickPx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = faceFill;
+      ctx.fill();
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.restore();
+    };
+
+    // Helper: arandela (cilindro con agujero) horizontal entre [x0, x0 + thick]
+    const drawWasherX = (x0, rOutY, rInY, blendOrange) => {
+      const rxOut = rOutY * rxRatio;
+      const rxIn = rInY * rxRatio;
+
+      // Mezcla suave de color: morado/azul (disco macizo) -> naranja (arandela final)
+      const mix = (a, b, t) => Math.round(a + (b - a) * t);
+      const bodyCol = `rgba(${mix(124, 245, blendOrange)}, ${mix(58, 158, blendOrange)}, ${mix(237, 11, blendOrange)}, 0.88)`;
+      const faceCol = `rgba(${mix(167, 251, blendOrange)}, ${mix(139, 191, blendOrange)}, ${mix(250, 36, blendOrange)}, 0.94)`;
+      const strokeCol = blendOrange > 0.4 ? '#b45309' : '#6d28d9';
+
+      // Pared interior del agujero (solo si ya empezó a salir el cilindro rojo y rInY > 1)
+      if (rInY > 1 && blendOrange > 0.05) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(x0, cy, rxIn, rInY, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(225, 29, 72, 0.14)';
+        ctx.fill();
+
+        // Túnel interior (mitad superior más oscura para dar profundidad)
+        ctx.beginPath();
+        ctx.moveTo(x0, cy - rInY);
+        ctx.lineTo(x0 + thickPx, cy - rInY);
+        ctx.ellipse(x0 + thickPx, cy, rxIn, rInY, 0, -Math.PI / 2, Math.PI / 2, false);
+        ctx.lineTo(x0, cy + rInY);
+        ctx.ellipse(x0, cy, rxIn, rInY, 0, Math.PI / 2, -Math.PI / 2, true);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(120, 53, 15, ${0.28 * blendOrange})`;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Cuerpo exterior del disco/arandela
+      ctx.beginPath();
+      ctx.moveTo(x0, cy - rOutY);
+      ctx.lineTo(x0 + thickPx, cy - rOutY);
+      ctx.ellipse(x0 + thickPx, cy, rxOut, rOutY, 0, -Math.PI / 2, Math.PI / 2, false);
+      ctx.lineTo(x0, cy + rOutY);
+      ctx.ellipse(x0, cy, rxOut, rOutY, 0, Math.PI / 2, -Math.PI / 2, true);
+      ctx.closePath();
+      ctx.fillStyle = bodyCol;
+      ctx.fill();
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Cara frontal con agujero recortado (regla evenodd)
+      ctx.beginPath();
+      ctx.ellipse(x0 + thickPx, cy, rxOut, rOutY, 0, 0, Math.PI * 2, false);
+      if (rInY > 1 && blendOrange > 0.05) {
+        ctx.ellipse(x0 + thickPx, cy, rxIn, rInY, 0, 0, Math.PI * 2, true);
+      }
+      ctx.fillStyle = faceCol;
+      ctx.fill('evenodd');
+
+      // Borde exterior
+      ctx.beginPath();
+      ctx.ellipse(x0 + thickPx, cy, rxOut, rOutY, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = 2.1;
+      ctx.stroke();
+
+      // Borde interior del agujero
+      if (rInY > 1 && blendOrange > 0.05) {
+        ctx.beginPath();
+        ctx.ellipse(x0 + thickPx, cy, rxIn, rInY, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    };
+
+    // 1. Eje X verde continuo atravesando todo el montaje
+    ctx.save();
+    ctx.strokeStyle = '#16a34a';
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.moveTo(22, cy);
+    ctx.lineTo(W - 22, cy);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = '#16a34a';
+    ctx.font = '700 11px Inter, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('Eje X', W - 22, cy - 8);
+
+    // 2. Dibujamos el disco exterior / arandela a la izquierda
+    drawWasherX(leftCx, outerRy, innerRy, tSlide);
+
+    // Etiqueta superior de fase izquierda
+    ctx.textAlign = 'center';
+    ctx.font = '700 11.5px Inter, sans-serif';
+    const leftLabelX = leftCx + thickPx * 0.5;
+    if (tSlide < 0.2) {
+      ctx.fillStyle = '#6d28d9';
+      ctx.fillText(`Disco grande (R = 4)`, leftLabelX, 22);
+    } else {
+      ctx.fillStyle = '#b45309';
+      ctx.fillText(`Arandela final (naranja)`, leftLabelX, 22);
     }
 
-    // Punto central = Eje X visto de frente
+    // Cota horizontal del grosor ("altura" del cilindro) = Δx en la parte superior del disco
+    const brY = cy - outerRy - 11;
+    ctx.strokeStyle = '#b45309';
+    ctx.lineWidth = 1.7;
     ctx.beginPath();
-    ctx.arc(cx1, cy1, 3.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#16a34a';
-    ctx.fill();
+    ctx.moveTo(leftCx, brY);
+    ctx.lineTo(leftCx + thickPx, brY);
+    ctx.moveTo(leftCx, brY - 4);
+    ctx.lineTo(leftCx, brY + 4);
+    ctx.moveTo(leftCx + thickPx, brY - 4);
+    ctx.lineTo(leftCx + thickPx, brY + 4);
+    ctx.stroke();
+    ctx.fillStyle = '#b45309';
+    ctx.font = '700 11px JetBrains Mono, monospace';
+    ctx.fillText(`grosor Δx = ${fmt(dx)}`, leftLabelX, brY - 7);
 
-    // Flecha R (exterior, hacia arriba-izquierda)
-    const angR = -Math.PI * 0.72;
+    // Flecha vertical del radio exterior R = 4
     ctx.strokeStyle = '#6d28d9';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(cx1, cy1);
-    ctx.lineTo(cx1 + pxR * Math.cos(angR), cy1 + pxR * Math.sin(angR));
+    ctx.moveTo(leftCx - 16, cy);
+    ctx.lineTo(leftCx - 16, cy - outerRy);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(leftCx - 20, cy - outerRy + 6);
+    ctx.lineTo(leftCx - 16, cy - outerRy);
+    ctx.lineTo(leftCx - 12, cy - outerRy + 6);
     ctx.stroke();
     ctx.fillStyle = '#6d28d9';
     ctx.font = '700 11.5px JetBrains Mono, monospace';
     ctx.textAlign = 'right';
-    ctx.fillText(`R = 4`, cx1 + pxR * Math.cos(angR) - 6, cy1 + pxR * Math.sin(angR));
+    ctx.fillText('R = 4', leftCx - 22, cy - outerRy * 0.5 + 4);
 
-    // Flecha r (hueco interior, hacia la derecha)
-    if (pxr > 4) {
-      ctx.strokeStyle = '#e11d48';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(cx1, cy1);
-      ctx.lineTo(cx1 + pxr, cy1);
-      ctx.stroke();
+    // 3. Cilindro interior rojo (hueco) que aparece en fase 2 y sale deslizado en fase 3
+    if (tMark > 0.01) {
+      if (innerRy > 1.2) {
+        drawSolidDiskX(
+          innerCx,
+          innerRy,
+          'rgba(244, 63, 94, 0.72)',
+          'rgba(251, 113, 133, 0.88)',
+          'rgba(225, 29, 72, 0.55)',
+          '#be123c',
+          0.35 + 0.65 * tMark
+        );
+      } else {
+        // Cuando x₀ ≈ 0, el radio interior es casi 0 (casi un disco macizo)
+        ctx.save();
+        ctx.fillStyle = '#be123c';
+        ctx.globalAlpha = tMark;
+        ctx.beginPath();
+        ctx.arc(innerCx + thickPx * 0.5, cy, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Signo de resta "−" y flecha de extracción durante la fase 3
+      if (tSlide > 0.12) {
+        const midX = (leftCx + thickPx + innerCx) * 0.5;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, tSlide * 1.4);
+
+        // Flecha sutil de extracción
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(leftCx + thickPx + outerRx + 6, cy + 20);
+        ctx.lineTo(innerCx - innerRx - 8, cy + 20);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Etiqueta grande de "se quita (−)"
+        ctx.fillStyle = '#e11d48';
+        ctx.font = '800 22px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('−', midX, cy - 12);
+
+        ctx.font = '700 10.5px Inter, sans-serif';
+        ctx.fillText('se extrae el hueco', midX, cy + 36);
+        ctx.restore();
+      }
+
+      // Etiquetas sobre el cilindro rojo extraído
+      if (tSlide > 0.35) {
+        const rightLabelX = innerCx + thickPx * 0.5;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (tSlide - 0.3) * 1.8);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#be123c';
+        ctx.font = '700 11.5px Inter, sans-serif';
+        ctx.fillText(`Hueco extraído (r = 3x₀²)`, rightLabelX, 22);
+
+        // Cota de r
+        ctx.font = '700 11px JetBrains Mono, monospace';
+        ctx.fillText(`r = ${fmt(r)}`, rightLabelX, cy + Math.max(24, innerRy) + 18);
+        ctx.fillText(`πr²·Δx = ${fmt(vInt, 2)}`, rightLabelX, cy + Math.max(24, innerRy) + 33);
+
+        // Cota de grosor Δx también en el hueco (¡es el mismo espesor!)
+        const brY2 = cy - Math.max(12, innerRy) - 11;
+        ctx.strokeStyle = '#be123c';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(innerCx, brY2);
+        ctx.lineTo(innerCx + thickPx, brY2);
+        ctx.stroke();
+        ctx.fillText(`Δx`, rightLabelX, brY2 - 5);
+        ctx.restore();
+      }
     }
-    ctx.fillStyle = '#e11d48';
-    ctx.textAlign = 'left';
-    ctx.fillText(`r = 3x₀² = ${fmt(r)}`, cx1 + pxR + 8, cy1 + 4);
 
+    // 4. Barra resumen inferior dentro del canvas
     ctx.fillStyle = '#0f172a';
-    ctx.font = '700 11px Inter, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`Cara redonda: Área = π(R² − r²) = ${fmt(areaFace)} u²`, cx1 + 18, H - 11);
-
-    // Signo de multiplicar ×
-    ctx.fillStyle = '#64748b';
-    ctx.font = '800 18px Inter, sans-serif';
-    ctx.fillText('×', W * 0.62, cy1 + 6);
-
-    // 2) Vista de canto de la moneda sobre el eje X para entender que la "altura" del cilindro es el grosor dx
-    const edgeX = W * 0.74;
-    const coinThick = Math.max(16, Math.min(36, dx * 70));
-    // Eje X verde atravesando el centro de la moneda
-    ctx.strokeStyle = '#16a34a';
-    ctx.lineWidth = 2.8;
-    ctx.beginPath();
-    ctx.moveTo(edgeX - 38, cy1);
-    ctx.lineTo(edgeX + coinThick + 38, cy1);
-    ctx.stroke();
-    ctx.fillStyle = '#16a34a';
-    ctx.font = '700 11px Inter, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('Eje X', edgeX + coinThick + 12, cy1 - 6);
-
-    // Mitad superior y mitad inferior de la arandela cortada de canto
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.85)';
-    ctx.strokeStyle = '#b45309';
-    ctx.lineWidth = 1.8;
-    // Bloque superior (entre r y R)
-    ctx.fillRect(edgeX, cy1 - pxR, coinThick, Math.max(2, pxR - pxr));
-    ctx.strokeRect(edgeX, cy1 - pxR, coinThick, Math.max(2, pxR - pxr));
-    // Bloque inferior simétrico
-    ctx.fillRect(edgeX, cy1 + pxr, coinThick, Math.max(2, pxR - pxr));
-    ctx.strokeRect(edgeX, cy1 + pxr, coinThick, Math.max(2, pxR - pxr));
-
-    // Cota de grosor / "altura" del cilindro = Δx
-    ctx.fillStyle = '#b45309';
     ctx.font = '700 11.5px JetBrains Mono, monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(`Grosor ("altura")`, edgeX + coinThick / 2, cy1 - pxR - 18);
-    ctx.fillText(`Δx = ${fmt(dx)}`, edgeX + coinThick / 2, cy1 - pxR - 5);
-
-    ctx.fillStyle = '#475569';
-    ctx.font = '700 11px Inter, sans-serif';
-    ctx.fillText('Moneda de canto', edgeX + coinThick / 2, H - 11);
+    if (p < 0.25) {
+      ctx.fillText(
+        `Paso 1: Disco sólido = πR² · Δx = π(4²) · ${fmt(dx)} = ${fmt(vExt, 2)} u³`,
+        W * 0.5,
+        H - 14
+      );
+    } else if (p < 0.56) {
+      ctx.fillText(
+        `Paso 2: Marcamos el hueco interior de radio r = ${fmt(r)} (mismo grosor Δx)`,
+        W * 0.5,
+        H - 14
+      );
+    } else {
+      ctx.fillText(
+        `ΔV = πR²·Δx − πr²·Δx = ${fmt(vExt, 2)} − ${fmt(vInt, 2)} = ${fmt(dV, 2)} u³`,
+        W * 0.5,
+        H - 14
+      );
+    }
 
     dom.shellLiveFormula.innerHTML = `
       <div>
         <strong>Arandela en x₀ = ${fmt(state.x0)}:</strong>
         <code>R = 4</code> ·
         <code>r = 3(${fmt(state.x0)})² = ${fmt(r)}</code> ·
-        grosor <code>Δx = ${fmt(dx)}</code>
+        grosor («altura») <code>Δx = ${fmt(dx)}</code>
       </div>
       <div style="font-family:var(--mono); font-weight:800; color:#b45309;">
-        ΔV = π(4² − ${fmt(r)}²) · ${fmt(dx)} = ${fmt(dV, 3)} u³
+        ΔV = π(${fmt(R,0)}² − ${fmt(r)}²)·${fmt(dx)} = ${fmt(dV, 3)} u³
       </div>
     `;
   }
@@ -1392,6 +1600,18 @@ function setup2DCanvasDragging() {
 /* =========================================================================
    SINCRONIZAR INTERFAZ Y REDIBUJAR
    ========================================================================= */
+function syncWasherPhaseUI() {
+  if (!dom.sliderWasherPhase || !dom.lblWasherPhase) return;
+  dom.sliderWasherPhase.value = state.washerPhase.toFixed(2);
+  dom.lblWasherPhase.textContent = `${Math.round(state.washerPhase * 100)}%`;
+
+  const p = state.washerPhase;
+  const activeIdx = p < 0.34 ? 0 : (p < 0.66 ? 1 : 2);
+  dom.phasePills.forEach((btn, idx) => {
+    btn.classList.toggle('active', idx === activeIdx);
+  });
+}
+
 function syncUIAndRedraw() {
   const cfg = CASES[state.currentCase];
   const { sum } = computeRiemannPieces(cfg, state.nShells);
@@ -1498,11 +1718,16 @@ function switchCase(caseId) {
     dom.anatomyDesc.innerHTML =
       'Al cortar y estirar el tubo naranja se obtiene una placa rectangular de largo <strong>2πr</strong>, alto <strong>h</strong> y grosor <strong>Δx</strong>:';
     dom.btnAnimateUnroll.style.display = 'inline-flex';
+    dom.btnAnimateUnroll.textContent = '✂️ Cortar y extender tubo';
+    dom.washerPhaseControls.style.display = 'none';
   } else {
-    dom.anatomyTitle.textContent = 'Anatomía de la Arandela: ¿Quién es R, r y la «altura»?';
+    dom.anatomyTitle.textContent = '¿De dónde sale dV = π(R² − r²) · dx? — Desglose animado';
     dom.anatomyDesc.innerHTML =
-      'Vista de frente es un círculo grande (<strong>πR²</strong>) menos el agujero (<strong>πr²</strong>). Vista de canto, su <strong>«altura» o espesor es Δx</strong>:';
-    dom.btnAnimateUnroll.style.display = 'none';
+      'Al <strong>disco macizo</strong> (radio <strong>R = 4</strong>, grosor <strong>Δx</strong>) le extraemos el <strong>cilindro interior</strong> (radio <strong>r = 3x₀²</strong>, mismo grosor <strong>Δx</strong>) para obtener la arandela naranja:';
+    dom.btnAnimateUnroll.style.display = 'inline-flex';
+    dom.btnAnimateUnroll.textContent = '▶ Animar desglose';
+    dom.washerPhaseControls.style.display = 'flex';
+    syncWasherPhaseUI();
   }
 
   // Tabla comparativa resaltada
@@ -1612,8 +1837,33 @@ function bindEvents() {
   });
 
   dom.btnAnimateUnroll.addEventListener('click', () => {
-    state.unrollProgress = 0;
-    state.animatingUnroll = true;
+    const cfg = CASES[state.currentCase];
+    if (cfg.method === 'shells') {
+      state.unrollProgress = 0;
+      state.animatingUnroll = true;
+    } else {
+      state.washerPhase = 0;
+      state.animatingWasher = true;
+      syncWasherPhaseUI();
+    }
+  });
+
+  if (dom.sliderWasherPhase) {
+    dom.sliderWasherPhase.addEventListener('input', (e) => {
+      state.animatingWasher = false;
+      state.washerPhase = Number(e.target.value);
+      syncWasherPhaseUI();
+      drawAnatomyCanvas();
+    });
+  }
+
+  dom.phasePills.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.animatingWasher = false;
+      state.washerPhase = Number(btn.dataset.phase);
+      syncWasherPhaseUI();
+      drawAnatomyCanvas();
+    });
   });
 
   window.addEventListener('resize', () => {
@@ -1671,6 +1921,16 @@ function animate(now) {
       state.unrollProgress = 1;
       state.animatingUnroll = false;
     }
+    drawAnatomyCanvas();
+  }
+
+  if (state.animatingWasher) {
+    state.washerPhase += dt * 0.42; // ~2.4s recorrido completo suave por las 3 fases
+    if (state.washerPhase >= 1) {
+      state.washerPhase = 1;
+      state.animatingWasher = false;
+    }
+    syncWasherPhaseUI();
     drawAnatomyCanvas();
   }
 
