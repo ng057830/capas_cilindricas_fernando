@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Volúmenes de Revolución · Capas Cilíndricas y Arandelas</title>
+  <title>Volúmenes de Revolución · Aplicativo para Ismai</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
@@ -23,42 +23,57 @@
     <!-- Encabezado principal limpio y sin LaTeX en botones -->
     <header class="top-header">
       <div class="header-titles">
-        <div class="brand-badge">Cálculo Integral · 3D Interactivo</div>
-        <h1>Volúmenes de Revolución: Capas y Arandelas</h1>
-        <p id="header-subtitle">Visualización 3D animada del giro y de cada diferencial de volumen</p>
+        <div class="brand-badge">Cálculo Integral · 3D Interactivo · Ismai</div>
+        <h1>Volúmenes de Revolución: Discos, Arandelas y Capas</h1>
+        <p id="header-subtitle">Ejercicio de examen de Ismai + recopilatorio interactivo</p>
       </div>
       <div class="case-tabs" role="tablist">
-        <button class="case-tab active" id="tab-a" data-case="a" type="button">
-          <span class="tab-title">Ejercicio 1a</span>
-          <span class="tab-sub">Capas · Giro eje Y</span>
+        <button class="case-tab tab-exam active" id="tab-ismai" data-case="ismai" type="button">
+          <span class="tab-title">Examen Ismai</span>
+          <span class="tab-sub">Discos/Arandelas · Eje X</span>
+        </button>
+        <button class="case-tab" id="tab-a" data-case="a" type="button">
+          <span class="tab-title">Recop. 1a</span>
+          <span class="tab-sub">Capas · Eje Y</span>
         </button>
         <button class="case-tab" id="tab-b" data-case="b" type="button">
-          <span class="tab-title">Ejercicio 1b</span>
-          <span class="tab-sub">Capas · Giro eje Y</span>
+          <span class="tab-title">Recop. 1b</span>
+          <span class="tab-sub">Capas · Eje Y</span>
         </button>
         <button class="case-tab tab-washer" id="tab-2a" data-case="2a" type="button">
-          <span class="tab-title">Ejercicio 2a</span>
-          <span class="tab-sub">Arandelas · Giro eje X</span>
+          <span class="tab-title">Recop. 2a</span>
+          <span class="tab-sub">Arandelas · Eje X</span>
         </button>
       </div>
     </header>
+
+    <!-- Enunciado del ejercicio activo -->
+    <section class="card statement-card" id="statement-card">
+      <div class="statement-badge" id="statement-badge">Enunciado · Examen de Ismai</div>
+      <p id="statement-text" class="statement-text">
+        Calcular, utilizando integrales simples, el volumen generado al hacer girar (alrededor del eje de abscisas) la región plana limitada por el <strong>eje X</strong>, la parábola <strong>y = x²</strong> y sus respectivas rectas tangentes en los puntos <strong>A(1, 1)</strong> y <strong>B(−1, 1)</strong>.
+      </p>
+      <div class="statement-method-pill" id="statement-method-pill">
+        ✅ <strong>Método recomendado:</strong> Discos y Arandelas (integrar en dx) — eje de giro horizontal (X) y curvas ya despejadas como y = f(x).
+      </div>
+    </section>
 
     <!-- Banner de Fórmula Dinámica e Indicadores de Volumen en Vivo -->
     <section class="formula-banner">
       <div class="card">
         <h2 class="card-title">
-          <span id="method-card-title">Método de las Capas Cilíndricas (Eje Y)</span>
-          <span class="pill pill-blue" id="method-card-pill">Franja ∥ Eje Y</span>
+          <span id="method-card-title">Método de Discos y Arandelas (Eje X)</span>
+          <span class="pill pill-blue" id="method-card-pill">Franja ⊥ Eje X</span>
         </h2>
         <div class="core-idea">
           <div class="core-idea-text" id="method-card-desc">
-            La franja vertical es <strong>paralela</strong> al eje de giro (Y). Al rotar forma un <strong>tubo hueco</strong> de radio <strong>r</strong>, altura <strong>h</strong> y grosor <strong>dx</strong>.
+            La franja vertical es <strong>perpendicular</strong> al eje X. Para |x| ≤ 0,5 es un <strong>disco macizo</strong>; para 0,5 &lt; |x| ≤ 1 las rectas tangentes forman un <strong>hueco cónico</strong> (arandela).
           </div>
           <div class="core-idea-box" id="formula-box-main">
-            <div id="formula-shell-wrap">
+            <div id="formula-shell-wrap" style="display:none;">
               <div class="math-tex" data-display="true">V = 2\pi \int_a^b r(x)\cdot h(x)\,dx</div>
             </div>
-            <div id="formula-washer-wrap" style="display:none;">
+            <div id="formula-washer-wrap">
               <div class="math-tex" data-display="true">V = \pi \int_a^b \left( [R(x)]^2 - [r(x)]^2 \right)dx</div>
             </div>
           </div>
@@ -68,22 +83,22 @@
       <div class="card">
         <h2 class="card-title">
           <span>Medidor de Volumen</span>
-          <span class="pill pill-teal" id="active-case-pill">Ejercicio 1a</span>
+          <span class="pill pill-teal" id="active-case-pill">Examen Ismai</span>
         </h2>
         <div class="metrics-grid">
           <div class="metric-box">
             <div class="metric-label">Volumen Exacto</div>
-            <div class="metric-val highlight-exact" id="kpi-exact">20,11 u³</div>
-            <div class="metric-sub" id="kpi-exact-frac">32π / 5</div>
+            <div class="metric-val highlight-exact" id="kpi-exact">0,21 u³</div>
+            <div class="metric-sub" id="kpi-exact-frac">Exacto: π / 15</div>
           </div>
           <div class="metric-box">
-            <div class="metric-label" id="kpi-n-label">Suma de N Capas</div>
-            <div class="metric-val highlight-riemann" id="kpi-riemann">20,10 u³</div>
-            <div class="metric-sub" id="kpi-riemann-sub">N = 10 · Error: 0,05%</div>
+            <div class="metric-label" id="kpi-n-label">Suma de N Piezas</div>
+            <div class="metric-val highlight-riemann" id="kpi-riemann">0,21 u³</div>
+            <div class="metric-sub" id="kpi-riemann-sub">N = 12 · Error: 0,1%</div>
           </div>
           <div class="metric-box">
             <div class="metric-label">Volumen Girado</div>
-            <div class="metric-val highlight-shell" id="kpi-swept">20,11 u³</div>
+            <div class="metric-val highlight-shell" id="kpi-swept">0,21 u³</div>
             <div class="metric-sub" id="kpi-swept-sub">Giro: 360° (100%)</div>
           </div>
         </div>
@@ -96,7 +111,7 @@
         <!-- Control 1: Rotación -->
         <div class="control-group">
           <div class="control-header">
-            <span id="ctrl-rot-title">1. Rotación alrededor del eje Y</span>
+            <span id="ctrl-rot-title">1. Rotación alrededor del eje X</span>
             <span class="control-val" id="lbl-angle">360°</span>
           </div>
           <input type="range" id="slider-angle" min="0" max="360" step="1" value="360" />
@@ -109,10 +124,10 @@
         <!-- Control 2: Posición de la pieza muestra -->
         <div class="control-group">
           <div class="control-header">
-            <span id="ctrl-x0-title">2. Posición de la capa muestra</span>
-            <span class="control-val" id="lbl-x0">x₀ = 1,60</span>
+            <span id="ctrl-x0-title">2. Posición de la pieza (x₀)</span>
+            <span class="control-val" id="lbl-x0">x₀ = 0,80</span>
           </div>
-          <input type="range" id="slider-x0" min="0.05" max="3.95" step="0.01" value="1.60" />
+          <input type="range" id="slider-x0" min="-0.98" max="0.98" step="0.01" value="0.80" />
           <div class="btn-row">
             <button class="btn btn-amber" id="btn-scan-x" type="button">⇄ Recorrer todo el sólido</button>
           </div>
@@ -122,11 +137,11 @@
         <div class="control-group">
           <div class="control-header">
             <span id="ctrl-n-title">3. Cantidad de piezas (suma)</span>
-            <span class="control-val" id="lbl-n">N = 10</span>
+            <span class="control-val" id="lbl-n">N = 12</span>
           </div>
-          <input type="range" id="slider-n" min="1" max="50" step="1" value="10" />
+          <input type="range" id="slider-n" min="1" max="50" step="1" value="12" />
           <div class="btn-row">
-            <button class="btn btn-teal" id="btn-toggle-shells" type="button">Ver N piezas en 3D</button>
+            <button class="btn btn-teal" id="btn-toggle-shells" type="button">Ver N arandelas en 3D</button>
           </div>
         </div>
       </div>
@@ -138,7 +153,7 @@
         </label>
         <label class="check-label">
           <input type="checkbox" id="chk-sample-shell" checked />
-          <span id="chk-sample-text">Pieza muestra naranja</span>
+          <span id="chk-sample-text">Pieza muestra destacada</span>
         </label>
         <label class="check-label">
           <input type="checkbox" id="chk-n-shells" />
@@ -160,17 +175,17 @@
       <div class="card">
         <h3 class="card-title">
           <span>Región Plana 2D y Franja Vertical</span>
-          <span class="pill pill-amber" id="badge-2d-func">y = 2 − √x</span>
+          <span class="pill pill-blue" id="badge-2d-func">y = x² , tangentes en ±1</span>
         </h3>
         <div class="canvas-box">
           <canvas id="canvas-2d"></canvas>
-          <div class="canvas-overlay-badge" id="overlay-2d-info">Franja en x₀ = 1,60</div>
+          <div class="canvas-overlay-badge" id="overlay-2d-info">Franja en x₀ = 0,80</div>
         </div>
         <div class="legend-2d">
-          <span class="legend-item"><i class="dot" style="background:#16a34a;"></i> <span id="leg-axis-2d">Eje Y (giro)</span></span>
+          <span class="legend-item"><i class="dot" style="background:#16a34a;"></i> <span id="leg-axis-2d">Eje X (giro)</span></span>
           <span class="legend-item"><i class="dot" style="background:#2563eb;"></i> Región acotada</span>
-          <span class="legend-item"><i class="dot" style="background:#f59e0b;"></i> Franja vertical (dx)</span>
-          <span class="legend-item"><i class="dot" style="background:#94a3b8;"></i> N divisiones</span>
+          <span class="legend-item"><i class="dot" style="background:#0284c7;"></i> Franja vertical (dx)</span>
+          <span class="legend-item"><i class="dot" style="background:#dc2626;"></i> Hueco interior (r)</span>
         </div>
       </div>
 
@@ -185,40 +200,40 @@
           <div class="canvas-hint">🖱️ Arrastra para rotar · Rueda para zoom</div>
         </div>
         <div class="legend-2d">
-          <span class="legend-item"><i class="dot" style="background:#22c55e;"></i> <span id="leg-axis-3d">Eje Y (giro)</span></span>
-          <span class="legend-item"><i class="dot" style="background:#3b82f6;"></i> Sólido 3D</span>
-          <span class="legend-item"><i class="dot" style="background:#f59e0b;"></i> <span id="leg-piece-3d">Capa cilíndrica</span></span>
-          <span class="legend-item" id="hole-indicator" style="display:none; color:#e11d48; font-weight:700;">
-            ● Hueco interior
+          <span class="legend-item"><i class="dot" style="background:#22c55e;"></i> <span id="leg-axis-3d">Eje X (giro)</span></span>
+          <span class="legend-item"><i class="dot" style="background:#2563eb;"></i> Sólido 3D</span>
+          <span class="legend-item"><i class="dot" style="background:#0ea5e9;"></i> <span id="leg-piece-3d">Arandela / disco actual</span></span>
+          <span class="legend-item" id="hole-indicator" style="display:none; color:#dc2626; font-weight:700;">
+            ● Hueco cónico interior
           </span>
         </div>
       </div>
     </section>
 
-    <!-- Sección Didáctica: Anatomía de la pieza (Tubo desplegado vs Moneda perforada) + Tips -->
+    <!-- Sección Didáctica: Desglose animado + Guía Rápida -->
     <section class="didactic-grid">
-      <!-- Panel izquierdo dinámico: Desenrollar capa ó Desglose animado de la arandela -->
+      <!-- Panel izquierdo dinámico -->
       <div class="card">
         <h3 class="card-title">
-          <span id="anatomy-title">¿De dónde sale dV = 2πr · h · dx?</span>
-          <button class="btn btn-amber" id="btn-animate-unroll" type="button" style="padding:6px 12px; font-size:0.8rem;">
-            ✂️ Cortar y extender tubo
+          <span id="anatomy-title">¿De dónde sale dV = π(R² − r²) · dx? — Desglose animado</span>
+          <button class="btn btn-primary" id="btn-animate-unroll" type="button" style="padding:6px 12px; font-size:0.8rem;">
+            ▶ Animar extracción del hueco
           </button>
         </h3>
         <p id="anatomy-desc" style="margin:0 0 10px; font-size:0.88rem; color:var(--muted);">
-          Al cortar y estirar el tubo naranja se obtiene una placa rectangular de largo <strong>2πr</strong>, alto <strong>h</strong> y grosor <strong>Δx</strong>:
+          Observa cómo el <strong>núcleo interior</strong> (hueco rojo) sale en línea recta desde el <strong>centro del disco azul</strong> a lo largo del eje X:
         </p>
         <div class="unroll-canvas-wrap">
           <canvas id="canvas-unroll"></canvas>
         </div>
-        <div id="washer-phase-controls" class="washer-phase-controls" style="display:none;">
+        <div id="washer-phase-controls" class="washer-phase-controls">
           <div class="phase-pills">
-            <button type="button" class="phase-pill" data-phase="0.18">1. Disco grande (πR²·Δx)</button>
-            <button type="button" class="phase-pill" data-phase="0.48">2. Marcar hueco (πr²·Δx)</button>
-            <button type="button" class="phase-pill active" data-phase="1">3. Restar = Arandela</button>
+            <button type="button" class="phase-pill" data-phase="0.16">1. Disco exterior (πR²·Δx)</button>
+            <button type="button" class="phase-pill" data-phase="0.46">2. Núcleo interior dentro (r)</button>
+            <button type="button" class="phase-pill active" data-phase="1">3. Extraer núcleo = Arandela</button>
           </div>
           <div class="phase-slider-row">
-            <span class="phase-lbl">Animación:</span>
+            <span class="phase-lbl">Extracción:</span>
             <input type="range" id="slider-washer-phase" min="0" max="1" step="0.01" value="1" />
             <span class="phase-val" id="lbl-washer-phase">100%</span>
           </div>
@@ -226,98 +241,99 @@
         <div class="shell-calc-strip" id="shell-live-formula"></div>
       </div>
 
-      <!-- Panel derecho: Chuleta / Tips Ultra Breves para no liarse nunca entre Capas y Arandelas -->
+      <!-- Panel derecho: Chuleta / Tips Ultra Breves -->
       <div class="card">
         <h3 class="card-title">
-          <span>Guía Rápida: ¿Capas o Arandelas? (Sin líos)</span>
-          <span class="pill pill-green">Tips clave de clase</span>
+          <span>Guía Rápida: ¿Qué método elegir?</span>
+          <span class="pill pill-green">Tips clave para Ismai</span>
         </h3>
 
         <div class="tips-cards">
           <div class="tip-box tip-blue">
-            <div class="tip-head">1. El truco de la franja y el eje de giro</div>
-            <p>Con integral en <strong>dx</strong> la franja en 2D siempre es <strong>vertical</strong>:</p>
+            <div class="tip-head">1. Regla de oro (con integral en dx)</div>
+            <p>La franja en 2D siempre es <strong>vertical</strong>:</p>
             <ul>
-              <li>Si gira en el <strong>Eje Y</strong> (vertical): franja <strong>paralela (∥)</strong> al eje → <strong>CAPAS (tubos)</strong>.</li>
-              <li>Si gira en el <strong>Eje X</strong> (horizontal): franja <strong>perpendicular (⊥)</strong> al eje → <strong>ARANDELAS (monedas con agujero)</strong>.</li>
+              <li>Gira en <strong>Eje X</strong> (horizontal) → franja <strong>⊥ al eje</strong> → <strong>DISCOS o ARANDELAS</strong>.</li>
+              <li>Gira en <strong>Eje Y</strong> (vertical) → franja <strong>∥ al eje</strong> → <strong>CAPAS (tubos)</strong>.</li>
+            </ul>
+          </div>
+
+          <div class="tip-box tip-slate">
+            <div class="tip-head">2. ¿Por qué el Examen de Ismai se hace con Discos/Arandelas?</div>
+            <ul>
+              <li>El giro es alrededor del <strong>eje X</strong> y todas las curvas ya están despejadas como <strong>y = f(x)</strong>.</li>
+              <li>Con arandelas basta <strong>restar</strong> el paraboloide exterior menos los <strong>dos conos</strong> formados por las tangentes. ¡Es mucho más rápido!</li>
             </ul>
           </div>
 
           <div class="tip-box tip-amber">
-            <div class="tip-head">2. La gran duda en Arandelas: ¿Quién es la «altura» del cilindro?</div>
-            <p>
-              ¡Ojo! Una arandela es una <strong>moneda tumbada de canto</strong> sobre el eje X:
-            </p>
+            <div class="tip-head">3. Disco vs Arandela (¿Quién es la «altura»?)</div>
             <ul>
-              <li>La <strong>«altura» (o grosor) del cilindro</strong> es <strong>dx</strong> (lo finita que es la moneda).</li>
-              <li>La cara redonda tiene área <strong>πR² − πr²</strong> (círculo grande menos agujero).</li>
-              <li><em>Nota importante:</em> Restar <strong>R − r</strong> te da la anchura de la franja en 2D, pero para el volumen <strong>no es (R − r)²</strong>, sino <strong>R² − r²</strong> (disco grande menos disco pequeño).</li>
-            </ul>
-          </div>
-
-          <div class="tip-box tip-violet">
-            <div class="tip-head">3. ¿Cómo medir R y r sin equivocarse nunca?</div>
-            <p>
-              Pon el lápiz en el <strong>eje de giro</strong> y mide en línea recta hasta las curvas:
-            </p>
-            <ul>
-              <li><strong>R (radio exterior):</strong> del eje de giro a la curva <strong>más lejana</strong> (aquí: de y=0 a y=4 → <strong>R = 4</strong>).</li>
-              <li><strong>r (radio interior):</strong> del eje de giro a la curva <strong>más cercana</strong> (aquí: de y=0 a y=3x² → <strong>r = 3x²</strong>).</li>
+              <li>La <strong>«altura» (grosor)</strong> de cada cilindro tumbado es siempre <strong>dx</strong>.</li>
+              <li>Si la región <strong>toca</strong> el eje de giro (|x| ≤ 0,5) → <strong>disco macizo</strong> (πR²·dx).</li>
+              <li>Si hay un <strong>hueco</strong> entre el eje y la región (|x| &gt; 0,5) → <strong>arandela</strong> (π(R² − r²)·dx).</li>
             </ul>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Tabla Resumen de los 3 Ejercicios -->
+    <!-- Tabla Resumen de los 4 Ejercicios -->
     <section class="card" style="margin-bottom:20px;">
       <h3 class="card-title">
-        <span>Tabla Comparativa de los 3 Ejercicios</span>
-        <span class="pill pill-blue">Vista global</span>
+        <span>Recopilatorio Comparativo (Examen + Anteriores)</span>
+        <span class="pill pill-blue">4 ejercicios</span>
       </h3>
       <div class="summary-table-wrap">
         <table class="summary-table" id="comparison-table">
           <thead>
             <tr>
               <th>Elemento</th>
-              <th>Ejercicio 1a (Capas)</th>
-              <th>Ejercicio 1b (Capas)</th>
-              <th>Ejercicio 2a (Arandelas)</th>
+              <th>Examen Ismai</th>
+              <th>Recop. 1a</th>
+              <th>Recop. 1b</th>
+              <th>Recop. 2a</th>
             </tr>
           </thead>
           <tbody>
             <tr>
+              <td><strong>Método</strong></td>
+              <td>Discos y Arandelas</td>
+              <td>Capas cilíndricas</td>
+              <td>Capas cilíndricas</td>
+              <td>Arandelas</td>
+            </tr>
+            <tr>
               <td><strong>Eje de giro</strong></td>
-              <td>Eje Y (vertical)</td>
-              <td>Eje Y (vertical)</td>
-              <td>Eje X (horizontal)</td>
+              <td>Eje X</td>
+              <td>Eje Y</td>
+              <td>Eje Y</td>
+              <td>Eje X</td>
             </tr>
             <tr>
-              <td><strong>Franja dx vs Eje</strong></td>
-              <td>Paralela (∥) → Tubo</td>
-              <td>Paralela (∥) → Tubo</td>
-              <td>Perpendicular (⊥) → Arandela</td>
+              <td><strong>Radios / Altura</strong></td>
+              <td>R = x², r = 2|x|−1 (|x|&gt;0,5)</td>
+              <td>r = x, h = 2−√x</td>
+              <td>r = x, h = ∛x</td>
+              <td>R = 4, r = 3x²</td>
             </tr>
             <tr>
-              <td><strong>Dimensiones clave</strong></td>
-              <td>r = x · h = 2 − √x</td>
-              <td>r = x · h = ∛x</td>
-              <td>R = 4 · r = 3x² · grosor = dx</td>
-            </tr>
-            <tr>
-              <td><strong>Límites [a, b]</strong></td>
+              <td><strong>Límites</strong></td>
+              <td>[−1, 1] (simétrico)</td>
               <td>[0, 4]</td>
               <td>[1, 8]</td>
-              <td>[−2/√3, 2/√3] ≈ [−1,155 ; 1,155]</td>
+              <td>[−2/√3, 2/√3]</td>
             </tr>
             <tr>
               <td><strong>Volumen exacto</strong></td>
+              <td><span class="math-tex">\dfrac{\pi}{15}</span></td>
               <td><span class="math-tex">\dfrac{32\pi}{5}</span></td>
               <td><span class="math-tex">\dfrac{762\pi}{7}</span></td>
-              <td><span class="math-tex">\dfrac{256\pi}{5\sqrt{3}} = \dfrac{256\sqrt{3}\pi}{15}</span></td>
+              <td><span class="math-tex">\dfrac{256\sqrt{3}\pi}{15}</span></td>
             </tr>
             <tr>
               <td><strong>Volumen aprox.</strong></td>
+              <td><strong>0,2094 u³</strong></td>
               <td><strong>20,11 u³</strong></td>
               <td><strong>341,99 u³</strong></td>
               <td><strong>92,88 u³</strong></td>
@@ -330,12 +346,46 @@
     <!-- Resolución Paso a Paso concisa -->
     <section class="card">
       <h2 class="card-title">
-        <span id="walkthrough-title">Solución Paso a Paso · Ejercicio 1a</span>
+        <span id="walkthrough-title">Solución Paso a Paso · Examen de Ismai</span>
         <span class="pill pill-blue">Cálculo analítico</span>
       </h2>
 
-      <!-- Pasos del Ejercicio 1a -->
-      <div id="steps-case-a" class="steps-grid">
+      <!-- Pasos del Examen de Ismai -->
+      <div id="steps-case-ismai" class="steps-grid">
+        <div class="step-item">
+          <span class="step-badge">Paso 1 · Rectas tangentes en A(1, 1) y B(−1, 1)</span>
+          <p>Derivamos la parábola <span class="math-tex">y = x^2 \implies y' = 2x</span>. Calculamos la recta tangente en cada punto:</p>
+          <div class="math-block math-tex" data-display="true">\text{En } A(1,1):\quad m=2 \implies y = 2x - 1</div>
+          <div class="math-block math-tex" data-display="true">\text{En } B(-1,1):\quad m=-2 \implies y = -2x - 1</div>
+          <p style="margin-top:6px;">Ambas cortan al eje X (<span class="math-tex">y=0</span>) en <span class="math-tex">x = \frac{1}{2}</span> y <span class="math-tex">x = -\frac{1}{2}</span>.</p>
+        </div>
+
+        <div class="step-item">
+          <span class="step-badge">Paso 2 · Elegir método y aprovechar simetría</span>
+          <p>Gira alrededor del <strong>eje X</strong> y todas las curvas son funciones de <strong>x</strong> → el método óptimo es <strong>Discos y Arandelas</strong>. Como la región es simétrica respecto al eje Y, calculamos el doble de la mitad derecha (<span class="math-tex">[0, 1]</span>):</p>
+          <div class="math-block math-tex" data-display="true">0 \le x \le \tfrac{1}{2}:\; R = x^2 \text{ (disco)} \qquad \Big| \qquad \tfrac{1}{2} \le x \le 1:\; R = x^2,\; r = 2x-1 \text{ (arandela)}</div>
+        </div>
+
+        <div class="step-item">
+          <span class="step-badge">Paso 3 · Plantear la integral (paraboloide − conos)</span>
+          <p>Al juntar el radio exterior en <span class="math-tex">[0,1]</span> y restar el hueco interior en <span class="math-tex">[\frac{1}{2}, 1]</span>:</p>
+          <div class="math-block math-tex" data-display="true">V = 2\pi \left[ \int_0^1 (x^2)^2\,dx - \int_{1/2}^1 (2x - 1)^2\,dx \right]</div>
+        </div>
+
+        <div class="step-item">
+          <span class="step-badge">Paso 4 · Integrar y evaluar</span>
+          <p>Resolvemos ambas integrales elementales (la segunda es el volumen de un cono de radio 1 y altura 1/2):</p>
+          <div class="math-block math-tex" data-display="true">\int_0^1 x^4\,dx = \frac{1}{5} \qquad \text{y} \qquad \int_{1/2}^1 (2x-1)^2\,dx = \left[\frac{(2x-1)^3}{6}\right]_{1/2}^1 = \frac{1}{6}</div>
+          <div class="math-block math-tex" data-display="true">V = 2\pi\left(\frac{1}{5} - \frac{1}{6}\right) = 2\pi \cdot \frac{1}{30} = \frac{\pi}{15}</div>
+          <div class="result-highlight">
+            <span>Resultado Examen de Ismai</span>
+            <span class="result-big">π/15 ≈ 0,2094 u³</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pasos del Recopilatorio 1a -->
+      <div id="steps-case-a" class="steps-grid" style="display:none;">
         <div class="step-item">
           <span class="step-badge">Paso 1 · Despejar y</span>
           <p>Despejamos <strong>y</strong> en función de <strong>x</strong> y elegimos la rama inferior que cierra con los ejes:</p>
@@ -359,13 +409,13 @@
           <p>Integramos término a término y aplicamos Barrow entre 0 y 4:</p>
           <div class="math-block math-tex" data-display="true">V = 2\pi \left[ x^2 - \frac{2}{5}x^{5/2} \right]_0^4 = 2\pi\left(16 - \frac{64}{5}\right) = \frac{32\pi}{5}</div>
           <div class="result-highlight">
-            <span>Resultado Ejercicio 1a</span>
+            <span>Resultado Recop. 1a</span>
             <span class="result-big">32π/5 ≈ 20,11 u³</span>
           </div>
         </div>
       </div>
 
-      <!-- Pasos del Ejercicio 1b -->
+      <!-- Pasos del Recopilatorio 1b -->
       <div id="steps-case-b" class="steps-grid" style="display:none;">
         <div class="step-item">
           <span class="step-badge">Paso 1 · Función en forma de potencia</span>
@@ -390,29 +440,29 @@
           <p>Integramos y evaluamos entre 1 y 8 (<span class="math-tex">8^{7/3} = 2^7 = 128</span>):</p>
           <div class="math-block math-tex" data-display="true">V = 2\pi \left[ \frac{3}{7}x^{7/3} \right]_1^8 = \frac{6\pi}{7}(128 - 1) = \frac{762\pi}{7}</div>
           <div class="result-highlight">
-            <span>Resultado Ejercicio 1b</span>
+            <span>Resultado Recop. 1b</span>
             <span class="result-big">762π/7 ≈ 341,99 u³</span>
           </div>
         </div>
       </div>
 
-      <!-- Pasos del Ejercicio 2a (Método de las Arandelas alrededor del Eje X) -->
+      <!-- Pasos del Recopilatorio 2a -->
       <div id="steps-case-2a" class="steps-grid" style="display:none;">
         <div class="step-item">
           <span class="step-badge">Paso 1 · Puntos de corte (límites en X)</span>
-          <p>Igualamos la parábola y la recta horizontal para hallar dónde se cierra la región (nota: ±2/√3 ≈ ±1,155, más preciso que ±1,1):</p>
+          <p>Igualamos la parábola y la recta horizontal:</p>
           <div class="math-block math-tex" data-display="true">3x^2 = 4 \implies x^2 = \frac{4}{3} \implies x = \pm\frac{2}{\sqrt{3}} \approx \pm 1{,}155</div>
         </div>
 
         <div class="step-item">
           <span class="step-badge">Paso 2 · Radios exterior (R) e interior (r)</span>
-          <p>Medimos desde el <strong>eje X (y = 0)</strong> hacia arriba. La recta <strong>y = 4</strong> queda más lejos (techo exterior) y <strong>y = 3x²</strong> queda más cerca (hueco interior). El grosor del disco es <strong>dx</strong>:</p>
+          <p>Medimos desde el <strong>eje X (y = 0)</strong> hacia arriba:</p>
           <div class="math-block math-tex" data-display="true">R(x) = 4, \qquad r(x) = 3x^2</div>
         </div>
 
         <div class="step-item">
           <span class="step-badge">Paso 3 · Plantear la integral de Arandelas</span>
-          <p>Restamos el área del círculo grande menos el círculo interior (al ser par, podemos hacer el doble de 0 a 2/√3):</p>
+          <p>Restamos el área exterior menos el hueco interior (simetría par):</p>
           <div class="math-block math-tex" data-display="true">V = \pi \int_{-2/\sqrt{3}}^{2/\sqrt{3}} \left( 4^2 - (3x^2)^2 \right)dx = 2\pi \int_0^{2/\sqrt{3}} \left(16 - 9x^4\right)dx</div>
         </div>
 
@@ -421,7 +471,7 @@
           <p>Integramos término a término y sustituimos el límite superior:</p>
           <div class="math-block math-tex" data-display="true">V = 2\pi \left[ 16x - \frac{9}{5}x^5 \right]_0^{2/\sqrt{3}} = 2\pi\left(\frac{32}{\sqrt{3}} - \frac{32}{5\sqrt{3}}\right) = \frac{256\pi}{5\sqrt{3}}</div>
           <div class="result-highlight">
-            <span>Resultado Ejercicio 2a (exacto)</span>
+            <span>Resultado Recop. 2a</span>
             <span class="result-big">256√3π/15 ≈ 92,88 u³</span>
           </div>
         </div>

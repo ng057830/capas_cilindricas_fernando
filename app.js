@@ -2,16 +2,47 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 /* =========================================================================
-   CONFIGURACIÓN MATEMÁTICA DE LOS 3 EJERCICIOS (CAPAS EN Y + ARANDELAS EN X)
+   CONFIGURACIÓN MATEMÁTICA DE LOS 4 EJERCICIOS
    ========================================================================= */
 const X_LIMIT_2A = 2 / Math.sqrt(3); // ≈ 1.154700538
 
 const CASES = {
+  ismai: {
+    id: 'ismai',
+    method: 'washers', // Giro eje X -> Discos (|x|≤0.5) y Arandelas (|x|>0.5)
+    axis: 'X',
+    title: 'Examen Ismai',
+    statementBadge: 'Enunciado · Examen de Ismai',
+    statementHtml:
+      'Calcular, utilizando integrales simples, el volumen generado al hacer girar (alrededor del eje de abscisas) la región plana limitada por el <strong>eje X</strong>, la parábola <strong>y = x²</strong> y sus respectivas rectas tangentes en los puntos <strong>A(1, 1)</strong> y <strong>B(−1, 1)</strong>.',
+    recommendedHtml:
+      '✅ <strong>Método más adecuado:</strong> Discos y Arandelas (integrar en dx) — eje de giro horizontal (X) y todas las curvas ya despejadas como y = f(x).',
+    funcBadgeText: 'y = x² , tangentes en A(1,1) y B(−1,1)',
+    a: -1,
+    b: 1,
+    xMin2D: -1.35,
+    xMax2D: 1.35,
+    yMax2D: 1.45,
+    defaultX0: 0.80,
+    exactVol: Math.PI / 15, // ≈ 0.2094395...
+    exactFracText: 'π / 15',
+    volDigits: 4,
+    R: (x) => x * x,
+    r: (x) => Math.max(0, 2 * Math.abs(x) - 1),
+    camPos: new THREE.Vector3(2.35, 1.95, 3.05),
+    camTarget: new THREE.Vector3(0, 0.05, 0),
+    gridSize: 4
+  },
   a: {
     id: 'a',
-    method: 'shells', // Giro eje Y -> Capas cilíndricas
+    method: 'shells',
     axis: 'Y',
-    title: 'Ejercicio 1a',
+    title: 'Recop. 1a',
+    statementBadge: 'Recopilatorio · Ejercicio 1a (Capas cilíndricas)',
+    statementHtml:
+      'Región limitada por la curva <strong>x = (y − 2)²</strong>, el eje X y el eje Y, al girar alrededor del <strong>eje de ordenadas (eje Y)</strong>.',
+    recommendedHtml:
+      '✅ <strong>Método más adecuado:</strong> Capas Cilíndricas (integrar en dx) — franja vertical paralela al eje de giro (Y).',
     funcBadgeText: 'y = 2 − √x',
     a: 0,
     b: 4,
@@ -19,8 +50,9 @@ const CASES = {
     xMax2D: 4.8,
     yMax2D: 3.2,
     defaultX0: 1.6,
-    exactVol: (32 * Math.PI) / 5, // 20.10619...
+    exactVol: (32 * Math.PI) / 5,
     exactFracText: '32π / 5',
+    volDigits: 2,
     h: (x) => Math.max(0, 2 - Math.sqrt(Math.max(0, x))),
     upperBranch: (x) => 2 + Math.sqrt(Math.max(0, x)),
     camPos: new THREE.Vector3(6.2, 4.3, 6.8),
@@ -29,9 +61,14 @@ const CASES = {
   },
   b: {
     id: 'b',
-    method: 'shells', // Giro eje Y -> Capas cilíndricas
+    method: 'shells',
     axis: 'Y',
-    title: 'Ejercicio 1b',
+    title: 'Recop. 1b',
+    statementBadge: 'Recopilatorio · Ejercicio 1b (Capas cilíndricas)',
+    statementHtml:
+      'Región limitada por la curva <strong>y = ∛x</strong>, las rectas <strong>x = 1</strong>, <strong>x = 8</strong> y el eje X, al girar alrededor del <strong>eje Y</strong>.',
+    recommendedHtml:
+      '✅ <strong>Método más adecuado:</strong> Capas Cilíndricas (integrar en dx) — franja vertical paralela al eje Y con hueco central r = 1.',
     funcBadgeText: 'y = ∛x',
     a: 1,
     b: 8,
@@ -39,8 +76,9 @@ const CASES = {
     xMax2D: 9.2,
     yMax2D: 2.7,
     defaultX0: 4.5,
-    exactVol: (762 * Math.PI) / 7, // 341.985...
+    exactVol: (762 * Math.PI) / 7,
     exactFracText: '762π / 7',
+    volDigits: 2,
     h: (x) => Math.cbrt(Math.max(0, x)),
     upperBranch: null,
     camPos: new THREE.Vector3(11.8, 6.8, 12.6),
@@ -49,9 +87,14 @@ const CASES = {
   },
   '2a': {
     id: '2a',
-    method: 'washers', // Giro eje X -> Arandelas (discos perforados)
+    method: 'washers',
     axis: 'X',
-    title: 'Ejercicio 2a',
+    title: 'Recop. 2a',
+    statementBadge: 'Recopilatorio · Ejercicio 2a (Arandelas)',
+    statementHtml:
+      'Región limitada por la parábola <strong>f(x) = 3x²</strong> y la recta <strong>y = 4</strong>, al girar alrededor del <strong>eje X</strong>.',
+    recommendedHtml:
+      '✅ <strong>Método más adecuado:</strong> Arandelas (integrar en dx) — franja vertical perpendicular al eje X con R = 4 y r = 3x².',
     funcBadgeText: 'f(x) = 3x² , y = 4',
     a: -X_LIMIT_2A,
     b: X_LIMIT_2A,
@@ -59,8 +102,9 @@ const CASES = {
     xMax2D: 1.6,
     yMax2D: 4.8,
     defaultX0: 0.55,
-    exactVol: (256 * Math.PI) / (5 * Math.sqrt(3)), // ≈ 92.87966...
+    exactVol: (256 * Math.PI) / (5 * Math.sqrt(3)),
     exactFracText: '256√3π / 15',
+    volDigits: 2,
     R: () => 4,
     r: (x) => Math.min(4, 3 * x * x),
     camPos: new THREE.Vector3(5.6, 5.2, 8.8),
@@ -70,13 +114,13 @@ const CASES = {
 };
 
 /* =========================================================================
-   ESTADO REACTIVO DE LA APLICACIÓN
+   ESTADO REACTIVO
    ========================================================================= */
 const state = {
-  currentCase: 'a',
+  currentCase: 'ismai',
   angleDeg: 360,
-  x0: 1.6,
-  nShells: 10,
+  x0: 0.80,
+  nShells: 12,
   showSolid: true,
   showSampleShell: true,
   showNShells: false,
@@ -89,7 +133,6 @@ const state = {
   unrollProgress: 1,
   animatingUnroll: false,
 
-  // Animación del desglose de arandela (0 = disco grande, 0.45 = marcar hueco, 1 = extraer cilindro interior)
   washerPhase: 1,
   animatingWasher: false
 };
@@ -102,9 +145,14 @@ function fmt(num, digits = 2) {
    REFERENCIAS DEL DOM
    ========================================================================= */
 const dom = {
+  tabIsmai: document.getElementById('tab-ismai'),
   tabA: document.getElementById('tab-a'),
   tabB: document.getElementById('tab-b'),
   tab2A: document.getElementById('tab-2a'),
+
+  statementBadge: document.getElementById('statement-badge'),
+  statementText: document.getElementById('statement-text'),
+  statementMethodPill: document.getElementById('statement-method-pill'),
 
   methodCardTitle: document.getElementById('method-card-title'),
   methodCardPill: document.getElementById('method-card-pill'),
@@ -169,13 +217,14 @@ const dom = {
 
   comparisonTable: document.getElementById('comparison-table'),
   walkthroughTitle: document.getElementById('walkthrough-title'),
+  stepsCaseIsmai: document.getElementById('steps-case-ismai'),
   stepsCaseA: document.getElementById('steps-case-a'),
   stepsCaseB: document.getElementById('steps-case-b'),
   stepsCase2A: document.getElementById('steps-case-2a')
 };
 
 /* =========================================================================
-   SUMA DE RIEMANN (CAPAS CILÍNDRICAS O ARANDELAS SEGÚN EL CASO)
+   SUMA DE RIEMANN (CAPAS, DISCOS O ARANDELAS)
    ========================================================================= */
 function computeRiemannPieces(cfg, n) {
   const dx = (cfg.b - cfg.a) / n;
@@ -216,7 +265,7 @@ function init3D() {
   const w = dom.container3D.clientWidth || 640;
   const h = dom.container3D.clientHeight || 410;
 
-  camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 200);
+  camera = new THREE.PerspectiveCamera(40, w / h, 0.05, 200);
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setSize(w, h);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -228,18 +277,18 @@ function init3D() {
   controls.autoRotate = state.autoRotateCam;
   controls.autoRotateSpeed = 0.85;
 
-  const ambient = new THREE.AmbientLight(0xffffff, 0.74);
+  const ambient = new THREE.AmbientLight(0xffffff, 0.78);
   scene.add(ambient);
 
   const dir1 = new THREE.DirectionalLight(0xffffff, 1.05);
   dir1.position.set(10, 16, 12);
   scene.add(dir1);
 
-  const dir2 = new THREE.DirectionalLight(0x93c5fd, 0.55);
+  const dir2 = new THREE.DirectionalLight(0x93c5fd, 0.58);
   dir2.position.set(-12, 8, -10);
   scene.add(dir2);
 
-  const dir3 = new THREE.DirectionalLight(0xfde68a, 0.35);
+  const dir3 = new THREE.DirectionalLight(0xbfdbfe, 0.35);
   dir3.position.set(0, -10, 6);
   scene.add(dir3);
 
@@ -270,7 +319,6 @@ function clearGroup(group) {
   }
 }
 
-/* Geometría para CAPAS alrededor del eje Y (tubo vertical entre rInner y rOuter de altura height) */
 function createHollowCylinderY(rInner, rOuter, height, phiLength, radialSegs = 64) {
   const rIn = Math.max(0.001, rInner);
   const rOut = Math.max(rIn + 0.002, rOuter);
@@ -287,15 +335,12 @@ function createHollowCylinderY(rInner, rOuter, height, phiLength, radialSegs = 6
   return geom;
 }
 
-/* Geometría general de REVOLUCIÓN ALREDEDOR DEL EJE X a partir de un polígono cerrado (x, y) en el plano XY */
-function createRevolveAroundXGeometry(xyLoop, phiLength, angularSegs = 72) {
+function createRevolveAroundXGeometry(xyLoop, phiLength, angularSegs = 76) {
   const segs = Math.max(8, Math.round((angularSegs * phiLength) / (Math.PI * 2)));
   const nPts = xyLoop.length;
   const positions = [];
   const indices = [];
 
-  // Cuando theta = 0, el punto (x, y) está en (x, y, 0) -> ¡Coincide exacto con el plano XY vertical!
-  // Al girar ángulo theta alrededor del eje X: (x, y * cos(theta), y * sin(theta))
   for (let s = 0; s <= segs; s++) {
     const theta = (phiLength * s) / segs;
     const cosT = Math.cos(theta);
@@ -325,10 +370,9 @@ function createRevolveAroundXGeometry(xyLoop, phiLength, angularSegs = 72) {
   return geom;
 }
 
-/* Geometría de una ARANDELA 3D (moneda con agujero) centrada en el eje X entre xLeft y xRight, con radios rIn y rOut */
 function createWasherXGeometry(xLeft, xRight, rIn, rOut, phiLength, angularSegs = 64) {
-  const rInner = Math.max(0.001, rIn);
-  const rOuter = Math.max(rInner + 0.003, rOut);
+  const rInner = Math.max(0.0005, rIn);
+  const rOuter = Math.max(rInner + 0.002, rOut);
   const loop = [
     { x: xLeft, y: rInner },
     { x: xRight, y: rInner },
@@ -339,7 +383,6 @@ function createWasherXGeometry(xLeft, xRight, rIn, rOut, phiLength, angularSegs 
   return createRevolveAroundXGeometry(loop, phiLength, angularSegs);
 }
 
-/* Tapas planas meridianas para cerrar cortes (< 360°) */
 function createCapShapeShells(cfg, samples = 50) {
   const shape = new THREE.Shape();
   shape.moveTo(cfg.a, 0);
@@ -352,12 +395,13 @@ function createCapShapeShells(cfg, samples = 50) {
   return new THREE.ShapeGeometry(shape);
 }
 
-function createCapShapeWashers(cfg, samples = 60) {
+function createCapShapeWashers(cfg, samples = 72) {
   const shape = new THREE.Shape();
-  // Borde superior y = R(x) = 4 desde a hasta b
-  shape.moveTo(cfg.a, cfg.R(cfg.a));
-  shape.lineTo(cfg.b, cfg.R(cfg.b));
-  // Borde inferior y = r(x) = 3x² desde b de vuelta hasta a
+  for (let i = 0; i <= samples; i++) {
+    const x = cfg.a + ((cfg.b - cfg.a) * i) / samples;
+    if (i === 0) shape.moveTo(x, cfg.R(x));
+    else shape.lineTo(x, cfg.R(x));
+  }
   for (let i = samples; i >= 0; i--) {
     const x = cfg.a + ((cfg.b - cfg.a) * i) / samples;
     shape.lineTo(x, cfg.r(x));
@@ -369,8 +413,9 @@ function createCapShapeWashers(cfg, samples = 60) {
 function buildHelpers3D(cfg) {
   clearGroup(helpersGroup);
 
-  const grid = new THREE.GridHelper(cfg.gridSize, cfg.gridSize, 0x334155, 0x1e293b);
-  grid.position.y = cfg.axis === 'X' ? -4.2 : -0.005;
+  const isIsmai = cfg.id === 'ismai';
+  const grid = new THREE.GridHelper(cfg.gridSize, isIsmai ? 8 : cfg.gridSize, 0x334155, 0x1e293b);
+  grid.position.y = cfg.axis === 'X' ? (isIsmai ? -1.25 : -4.2) : -0.005;
   helpersGroup.add(grid);
 
   const greenAxisMat = new THREE.MeshStandardMaterial({
@@ -380,7 +425,6 @@ function buildHelpers3D(cfg) {
   });
 
   if (cfg.axis === 'Y') {
-    // Eje Y es el eje de giro (verde brillante vertical)
     const yHeight = 3.5;
     const yAxis = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, yHeight + 0.8, 16), greenAxisMat);
     yAxis.position.y = (yHeight - 0.4) / 2;
@@ -398,50 +442,53 @@ function buildHelpers3D(cfg) {
     ring.position.y = yHeight - 0.35;
     helpersGroup.add(ring);
 
-    // Eje X de referencia
     const xLen = cfg.b + 1.2;
-    const xLine = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.005, 0), new THREE.Vector3(xLen, 0.005, 0)]),
-      new THREE.LineBasicMaterial({ color: 0x94a3b8 })
+    helpersGroup.add(
+      new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.005, 0), new THREE.Vector3(xLen, 0.005, 0)]),
+        new THREE.LineBasicMaterial({ color: 0x94a3b8 })
+      )
     );
-    helpersGroup.add(xLine);
 
     if (cfg.a > 0) {
       const holeRing = new THREE.Mesh(
         new THREE.RingGeometry(cfg.a - 0.03, cfg.a + 0.03, 64),
-        new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide })
       );
       holeRing.rotation.x = -Math.PI / 2;
       holeRing.position.y = 0.01;
       helpersGroup.add(holeRing);
     }
   } else {
-    // Eje X es el eje de giro (verde brillante horizontal)
-    const xTotal = 6.2;
-    const xAxis = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, xTotal, 16), greenAxisMat);
+    const xTotal = isIsmai ? 3.2 : 6.2;
+    const radAxis = isIsmai ? 0.02 : 0.05;
+    const xAxis = new THREE.Mesh(new THREE.CylinderGeometry(radAxis, radAxis, xTotal, 16), greenAxisMat);
     xAxis.rotation.z = -Math.PI / 2;
     helpersGroup.add(xAxis);
 
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.36, 20), greenAxisMat);
+    const cone = new THREE.Mesh(
+      new THREE.ConeGeometry(isIsmai ? 0.055 : 0.15, isIsmai ? 0.14 : 0.36, 20),
+      greenAxisMat
+    );
     cone.rotation.z = -Math.PI / 2;
-    cone.position.x = xTotal / 2 + 0.1;
+    cone.position.x = xTotal / 2 + (isIsmai ? 0.05 : 0.1);
     helpersGroup.add(cone);
 
-    // Anillo indicador de giro alrededor del eje X
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.45, 0.028, 12, 40, Math.PI * 1.55),
+      new THREE.TorusGeometry(isIsmai ? 0.16 : 0.45, isIsmai ? 0.012 : 0.028, 12, 40, Math.PI * 1.55),
       new THREE.MeshBasicMaterial({ color: 0x4ade80 })
     );
     ring.rotation.y = Math.PI / 2;
-    ring.position.x = xTotal / 2 - 0.55;
+    ring.position.x = xTotal / 2 - (isIsmai ? 0.22 : 0.55);
     helpersGroup.add(ring);
 
-    // Eje Y vertical de referencia en x = 0
-    const yLine = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -4.2, 0), new THREE.Vector3(0, 4.7, 0)]),
-      new THREE.LineBasicMaterial({ color: 0x94a3b8 })
+    const yLim = isIsmai ? 1.35 : 4.6;
+    helpersGroup.add(
+      new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -yLim, 0), new THREE.Vector3(0, yLim, 0)]),
+        new THREE.LineBasicMaterial({ color: 0x94a3b8 })
+      )
     );
-    helpersGroup.add(yLine);
   }
 }
 
@@ -455,15 +502,19 @@ function rebuild3DMeshes() {
   clearGroup(profilePlaneGroup);
 
   if (cfg.method === 'shells') {
-    /* ==================== MODO CAPAS CILÍNDRICAS (EJE Y) ==================== */
+    /* ==================== MODO CAPAS (EJE Y) ==================== */
     const baseCapGeom = createCapShapeShells(cfg, 60);
-    const basePlaneMat = new THREE.MeshBasicMaterial({
-      color: 0x60a5fa,
-      transparent: true,
-      opacity: state.angleDeg < 15 ? 0.55 : 0.22,
-      side: THREE.DoubleSide
-    });
-    profilePlaneGroup.add(new THREE.Mesh(baseCapGeom, basePlaneMat));
+    profilePlaneGroup.add(
+      new THREE.Mesh(
+        baseCapGeom,
+        new THREE.MeshBasicMaterial({
+          color: 0x60a5fa,
+          transparent: true,
+          opacity: state.angleDeg < 15 ? 0.55 : 0.22,
+          side: THREE.DoubleSide
+        })
+      )
+    );
 
     const borderPts = [new THREE.Vector3(cfg.a, 0, 0), new THREE.Vector3(cfg.b, 0, 0)];
     for (let i = 60; i >= 0; i--) {
@@ -477,9 +528,8 @@ function rebuild3DMeshes() {
 
     if (state.showSolid && state.angleDeg > 0) {
       const lathePts = [new THREE.Vector2(cfg.a, 0), new THREE.Vector2(cfg.b, 0)];
-      const samples = 64;
-      for (let i = samples; i >= 0; i--) {
-        const x = cfg.a + ((cfg.b - cfg.a) * i) / samples;
+      for (let i = 64; i >= 0; i--) {
+        const x = cfg.a + ((cfg.b - cfg.a) * i) / 64;
         lathePts.push(new THREE.Vector2(x, cfg.h(x)));
       }
       lathePts.push(new THREE.Vector2(cfg.a, 0));
@@ -490,12 +540,12 @@ function rebuild3DMeshes() {
 
       const isTransparent = state.showSampleShell || state.showNShells;
       const solidMat = new THREE.MeshPhysicalMaterial({
-        color: 0x3b82f6,
-        roughness: 0.25,
-        metalness: 0.05,
-        clearcoat: 0.4,
+        color: 0x2563eb,
+        roughness: 0.26,
+        metalness: 0.08,
+        clearcoat: 0.35,
         transparent: true,
-        opacity: isTransparent ? 0.36 : 0.84,
+        opacity: isTransparent ? 0.34 : 0.84,
         side: THREE.DoubleSide,
         depthWrite: !isTransparent
       });
@@ -510,7 +560,7 @@ function rebuild3DMeshes() {
             color: 0x60a5fa,
             roughness: 0.35,
             transparent: true,
-            opacity: isTransparent ? 0.55 : 0.92,
+            opacity: isTransparent ? 0.52 : 0.92,
             side: THREE.DoubleSide
           })
         );
@@ -524,13 +574,13 @@ function rebuild3DMeshes() {
       pieces.forEach((sh, idx) => {
         if (sh.h <= 0.001) return;
         const geom = createHollowCylinderY(sh.xLeft, sh.xRight, sh.h, phi, 56);
-        const hue = 0.52 + (idx / Math.max(1, state.nShells)) * 0.12;
+        const hue = 0.56 + (idx / Math.max(1, state.nShells)) * 0.08;
         const mat = new THREE.MeshStandardMaterial({
           color: new THREE.Color().setHSL(hue, 0.78, 0.5),
           roughness: 0.32,
           metalness: 0.08,
           transparent: true,
-          opacity: state.showSampleShell ? 0.48 : 0.86,
+          opacity: state.showSampleShell ? 0.44 : 0.86,
           side: THREE.DoubleSide
         });
         const mesh = new THREE.Mesh(geom, mat);
@@ -550,10 +600,10 @@ function rebuild3DMeshes() {
         const shellMesh = new THREE.Mesh(
           createHollowCylinderY(rIn, rOut, hVal, phi, 72),
           new THREE.MeshStandardMaterial({
-            color: 0xf59e0b,
-            emissive: 0x78350f,
-            emissiveIntensity: 0.28,
-            roughness: 0.25,
+            color: 0x0ea5e9,
+            emissive: 0x0369a1,
+            emissiveIntensity: 0.25,
+            roughness: 0.24,
             metalness: 0.1,
             transparent: true,
             opacity: 0.92,
@@ -565,9 +615,8 @@ function rebuild3DMeshes() {
       }
     }
   } else {
-    /* ==================== MODO ARANDELAS (GIRO ALREDEDOR DEL EJE X) ==================== */
-    // 1. Perfil plano generatriz en XY (entre y = 3x² e y = 4)
-    const baseCapGeom = createCapShapeWashers(cfg, 60);
+    /* ==================== MODO DISCOS / ARANDELAS (GIRO EJE X) ==================== */
+    const baseCapGeom = createCapShapeWashers(cfg, 80);
     profilePlaneGroup.add(
       new THREE.Mesh(
         baseCapGeom,
@@ -580,54 +629,55 @@ function rebuild3DMeshes() {
       )
     );
 
-    const borderPts = [
-      new THREE.Vector3(cfg.a, 4, 0),
-      new THREE.Vector3(cfg.b, 4, 0)
-    ];
-    for (let i = 60; i >= 0; i--) {
-      const x = cfg.a + ((cfg.b - cfg.a) * i) / 60;
+    const borderPts = [];
+    for (let i = 0; i <= 64; i++) {
+      const x = cfg.a + ((cfg.b - cfg.a) * i) / 64;
+      borderPts.push(new THREE.Vector3(x, cfg.R(x), 0));
+    }
+    for (let i = 64; i >= 0; i--) {
+      const x = cfg.a + ((cfg.b - cfg.a) * i) / 64;
       borderPts.push(new THREE.Vector3(x, cfg.r(x), 0));
     }
-    borderPts.push(new THREE.Vector3(cfg.a, 4, 0));
+    borderPts.push(new THREE.Vector3(cfg.a, cfg.R(cfg.a), 0));
     profilePlaneGroup.add(
       new THREE.Line(new THREE.BufferGeometry().setFromPoints(borderPts), new THREE.LineBasicMaterial({ color: 0x93c5fd }))
     );
 
-    // 2. Sólido continuo girado alrededor del eje X (exterior cilindro radio 4, interior paraboloide radio 3x²)
+    // Sólido continuo (azul acero coherente)
     if (state.showSolid && state.angleDeg > 0) {
       const loop = [];
-      const samples = 64;
-      loop.push({ x: cfg.a, y: 4 });
-      loop.push({ x: cfg.b, y: 4 });
-      for (let i = samples; i >= 0; i--) {
-        const x = cfg.a + ((cfg.b - cfg.a) * i) / samples;
-        loop.push({ x, y: cfg.r(x) });
+      for (let i = 0; i <= 64; i++) {
+        const x = cfg.a + ((cfg.b - cfg.a) * i) / 64;
+        loop.push({ x, y: Math.max(0.0005, cfg.R(x)) });
       }
-      loop.push({ x: cfg.a, y: 4 });
+      for (let i = 64; i >= 0; i--) {
+        const x = cfg.a + ((cfg.b - cfg.a) * i) / 64;
+        loop.push({ x, y: Math.max(0.0005, cfg.r(x)) });
+      }
+      loop.push({ x: cfg.a, y: Math.max(0.0005, cfg.R(cfg.a)) });
 
-      const solidGeom = createRevolveAroundXGeometry(loop, phi, 80);
+      const solidGeom = createRevolveAroundXGeometry(loop, phi, 84);
       const isTransparent = state.showSampleShell || state.showNShells;
       const solidMat = new THREE.MeshPhysicalMaterial({
-        color: 0x3b82f6,
+        color: 0x2563eb,
         roughness: 0.25,
-        metalness: 0.05,
+        metalness: 0.08,
         clearcoat: 0.35,
         transparent: true,
-        opacity: isTransparent ? 0.34 : 0.84,
+        opacity: isTransparent ? 0.32 : 0.86,
         side: THREE.DoubleSide,
         depthWrite: !isTransparent
       });
       solidGroup.add(new THREE.Mesh(solidGeom, solidMat));
 
-      // Tapa frontal que gira alrededor del eje X cuando angleDeg < 360
       if (state.angleDeg < 360) {
         const movingCap = new THREE.Mesh(
-          createCapShapeWashers(cfg, 50),
+          createCapShapeWashers(cfg, 64),
           new THREE.MeshStandardMaterial({
             color: 0x60a5fa,
             roughness: 0.35,
             transparent: true,
-            opacity: isTransparent ? 0.55 : 0.92,
+            opacity: isTransparent ? 0.52 : 0.92,
             side: THREE.DoubleSide
           })
         );
@@ -636,88 +686,61 @@ function rebuild3DMeshes() {
       }
     }
 
-    // 3. Suma de N Arandelas apiladas a lo largo del eje X
+    // Suma de N arandelas / discos
     if (state.showNShells && state.angleDeg > 0) {
       const { pieces } = computeRiemannPieces(cfg, state.nShells);
       pieces.forEach((wsh, idx) => {
-        if (wsh.R - wsh.r <= 0.005) return;
+        if (wsh.R - wsh.r <= 0.002) return;
         const geom = createWasherXGeometry(wsh.xLeft, wsh.xRight, wsh.r, wsh.R, phi, 56);
-        const hue = 0.56 + (idx / Math.max(1, state.nShells)) * 0.14;
+        const hue = 0.56 + (idx / Math.max(1, state.nShells)) * 0.08;
         const mat = new THREE.MeshStandardMaterial({
-          color: new THREE.Color().setHSL(hue, 0.76, 0.52),
+          color: new THREE.Color().setHSL(hue, 0.78, 0.5),
           roughness: 0.32,
           metalness: 0.08,
           transparent: true,
-          opacity: state.showSampleShell ? 0.45 : 0.88,
+          opacity: state.showSampleShell ? 0.42 : 0.88,
           side: THREE.DoubleSide
         });
         nShellsGroup.add(new THREE.Mesh(geom, mat));
       });
     }
 
-    // 4. Arandela muestra destacada en x0 (moneda naranja con agujero central r = 3x₀² y borde exterior R = 4)
+    // Arandela / Disco muestra (celeste brillante coaxial con el sólido azul)
     if (state.showSampleShell) {
       const span = cfg.b - cfg.a;
-      const dxVis = Math.max(span * 0.035, 0.075);
+      const dxVis = Math.max(span * 0.036, cfg.id === 'ismai' ? 0.05 : 0.075);
       const xL = Math.max(cfg.a, state.x0 - dxVis * 0.5);
       const xR = Math.min(cfg.b, state.x0 + dxVis * 0.5);
       const rIn = cfg.r(state.x0);
       const rOut = cfg.R(state.x0);
 
-      if (rOut - rIn > 0.005 && state.angleDeg > 0) {
+      if (rOut - rIn > 0.002 && state.angleDeg > 0) {
         const washerGeom = createWasherXGeometry(xL, xR, rIn, rOut, phi, 72);
         const washerMat = new THREE.MeshStandardMaterial({
-          color: 0xf59e0b,
-          emissive: 0x78350f,
-          emissiveIntensity: 0.3,
-          roughness: 0.24,
-          metalness: 0.1,
+          color: 0x0ea5e9,
+          emissive: 0x0369a1,
+          emissiveIntensity: 0.32,
+          roughness: 0.22,
+          metalness: 0.12,
           transparent: true,
           opacity: 0.94,
           side: THREE.DoubleSide
         });
         sampleShellGroup.add(new THREE.Mesh(washerGeom, washerMat));
-
-        // Tapas laterales de la arandela si phi < 2π para que se vea sólida la moneda cortada
-        if (state.angleDeg < 360) {
-          const rectShape = new THREE.Shape();
-          rectShape.moveTo(xL, rIn);
-          rectShape.lineTo(xR, rIn);
-          rectShape.lineTo(xR, rOut);
-          rectShape.lineTo(xL, rOut);
-          rectShape.closePath();
-          const capEnd = new THREE.Mesh(
-            new THREE.ShapeGeometry(rectShape),
-            new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide })
-          );
-          capEnd.rotation.x = phi;
-          sampleShellGroup.add(capEnd);
-        }
       }
 
-      // Franja vertical generatriz en ángulo 0 y líneas de radio R y r desde el eje X
-      const stripShape = new THREE.Shape();
-      stripShape.moveTo(xL, rIn);
-      stripShape.lineTo(xR, rIn);
-      stripShape.lineTo(xR, rOut);
-      stripShape.lineTo(xL, rOut);
-      stripShape.closePath();
-      const stripMesh = new THREE.Mesh(
-        new THREE.ShapeGeometry(stripShape),
-        new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide })
-      );
-      stripMesh.position.z = 0.01;
-      sampleShellGroup.add(stripMesh);
-
-      // Línea punteada/sólida desde el eje X (y=0) hasta y = rIn para mostrar el hueco interior r
-      const rLine = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints([
-          new THREE.Vector3(state.x0, 0, 0.02),
-          new THREE.Vector3(state.x0, rIn, 0.02)
-        ]),
-        new THREE.LineBasicMaterial({ color: 0xf43f5e })
-      );
-      sampleShellGroup.add(rLine);
+      // Indicador rojo del radio del hueco interior r desde el eje X
+      if (rIn > 0.005) {
+        sampleShellGroup.add(
+          new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints([
+              new THREE.Vector3(state.x0, 0, 0.015),
+              new THREE.Vector3(state.x0, rIn, 0.015)
+            ]),
+            new THREE.LineBasicMaterial({ color: 0xef4444 })
+          )
+        );
+      }
     }
   }
 }
@@ -730,7 +753,7 @@ function resetCameraForCase() {
 }
 
 /* =========================================================================
-   LIENZO 2D: REGIÓN PLANA XY + FRANJA VERTICAL + RADIOS
+   LIENZO 2D: REGIÓN PLANA XY + FRANJA VERTICAL
    ========================================================================= */
 function draw2D() {
   const canvas = dom.canvas2D;
@@ -760,18 +783,16 @@ function draw2D() {
   // Cuadrícula
   ctx.strokeStyle = '#e2e8f0';
   ctx.lineWidth = 1;
-  const xStartGrid = Math.ceil(cfg.xMin2D);
-  const xEndGrid = Math.floor(cfg.xMax2D);
-  const xStep = cfg.method === 'washers' ? 0.5 : 1;
-  for (let gx = Math.ceil(cfg.xMin2D * 2) / 2; gx <= cfg.xMax2D; gx += xStep) {
+  const xStep = cfg.id === 'ismai' ? 0.5 : (cfg.method === 'washers' ? 0.5 : 1);
+  for (let gx = Math.ceil(cfg.xMin2D * 2) / 2; gx <= cfg.xMax2D + 0.001; gx += xStep) {
     const px = toX(gx);
     ctx.beginPath();
     ctx.moveTo(px, pad.top);
     ctx.lineTo(px, pad.top + plotH);
     ctx.stroke();
   }
-  const yStep = cfg.method === 'washers' ? 1 : 0.5;
-  for (let gy = 0; gy <= cfg.yMax2D; gy += yStep) {
+  const yStep = cfg.id === 'ismai' ? 0.25 : (cfg.method === 'washers' ? 1 : 0.5);
+  for (let gy = 0; gy <= cfg.yMax2D + 0.001; gy += yStep) {
     const py = toY(gy);
     ctx.beginPath();
     ctx.moveTo(pad.left, py);
@@ -780,17 +801,16 @@ function draw2D() {
   }
 
   if (cfg.method === 'shells') {
-    /* ---------- DIBUJO 2D PARA CAPAS (EJERCICIOS 1a y 1b) ---------- */
+    /* ---------- CAPAS (1a y 1b) ---------- */
     if (cfg.a > 0) {
-      ctx.fillStyle = 'rgba(244, 63, 94, 0.07)';
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.07)';
       ctx.fillRect(toX(0), pad.top, toX(cfg.a) - toX(0), plotH);
-      ctx.fillStyle = '#e11d48';
+      ctx.fillStyle = '#dc2626';
       ctx.font = '600 11px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('Hueco r=1', (toX(0) + toX(cfg.a)) / 2, pad.top + 22);
     }
 
-    // Región acotada
     ctx.beginPath();
     ctx.moveTo(toX(cfg.a), toY(0));
     for (let i = 0; i <= 120; i++) {
@@ -802,15 +822,14 @@ function draw2D() {
     ctx.fillStyle = 'rgba(37, 99, 235, 0.16)';
     ctx.fill();
 
-    // Partición N franjas
     const { pieces, dx } = computeRiemannPieces(cfg, state.nShells);
     pieces.forEach((sh) => {
       const x1 = toX(sh.xLeft);
       const x2 = toX(sh.xRight);
       const yTop = toY(sh.h);
       const yZero = toY(0);
-      ctx.fillStyle = state.showNShells ? 'rgba(13, 148, 136, 0.24)' : 'rgba(148, 163, 184, 0.14)';
-      ctx.strokeStyle = state.showNShells ? 'rgba(13, 148, 136, 0.65)' : 'rgba(100, 116, 139, 0.35)';
+      ctx.fillStyle = state.showNShells ? 'rgba(14, 165, 233, 0.22)' : 'rgba(148, 163, 184, 0.12)';
+      ctx.strokeStyle = state.showNShells ? 'rgba(2, 132, 199, 0.65)' : 'rgba(100, 116, 139, 0.35)';
       ctx.lineWidth = 1;
       ctx.fillRect(x1, yTop, Math.max(1, x2 - x1), yZero - yTop);
       ctx.strokeRect(x1, yTop, Math.max(1, x2 - x1), yZero - yTop);
@@ -833,7 +852,6 @@ function draw2D() {
       ctx.restore();
     }
 
-    // Curva principal
     ctx.strokeStyle = '#1d4ed8';
     ctx.lineWidth = 2.8;
     ctx.beginPath();
@@ -845,7 +863,6 @@ function draw2D() {
     }
     ctx.stroke();
 
-    // Eje X normal y Eje Y verde (giro)
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 1.8;
     ctx.beginPath();
@@ -865,16 +882,15 @@ function draw2D() {
     ctx.textAlign = 'left';
     ctx.fillText('↻ Eje Y (giro)', toX(0) + 8, pad.top - 10);
 
-    // Franja muestra
     if (state.showSampleShell) {
       const h0 = cfg.h(state.x0);
-      const dxVisPx = Math.max(8, (dx / (cfg.xMax2D - cfg.xMin2D)) * plotW * 0.75);
+      const dxVisPx = Math.max(8, (dx / (cfg.xMax2D - cfg.xMin2D)) * plotW * 0.72);
       const cx = toX(state.x0);
       const yTop = toY(h0);
       const yBot = toY(0);
 
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.8)';
-      ctx.strokeStyle = '#b45309';
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.78)';
+      ctx.strokeStyle = '#0369a1';
       ctx.lineWidth = 1.8;
       ctx.fillRect(cx - dxVisPx / 2, yTop, dxVisPx, yBot - yTop);
       ctx.strokeRect(cx - dxVisPx / 2, yTop, dxVisPx, yBot - yTop);
@@ -885,7 +901,7 @@ function draw2D() {
       ctx.lineTo(cx, yRad);
       ctx.stroke();
 
-      ctx.fillStyle = '#92400e';
+      ctx.fillStyle = '#0369a1';
       ctx.font = '700 11.5px JetBrains Mono, monospace';
       ctx.textAlign = 'center';
       if (cx - toX(0) > 48) ctx.fillText(`r = ${fmt(state.x0)}`, (toX(0) + cx) / 2, yRad - 5);
@@ -893,11 +909,10 @@ function draw2D() {
       ctx.fillText(`h = ${fmt(h0)}`, cx + dxVisPx / 2 + 6, (yTop + yBot) / 2 + 4);
     }
 
-    // Ticks
     ctx.fillStyle = '#475569';
     ctx.font = '600 11px JetBrains Mono, monospace';
     ctx.textAlign = 'center';
-    for (let gx = xStartGrid; gx <= xEndGrid; gx += 1) {
+    for (let gx = Math.ceil(cfg.xMin2D); gx <= Math.floor(cfg.xMax2D); gx += 1) {
       ctx.fillText(String(gx), toX(gx), toY(0) + 18);
     }
     ctx.textAlign = 'right';
@@ -905,64 +920,106 @@ function draw2D() {
       ctx.fillText(fmt(gy, 1), toX(0) - 8, toY(gy) + 4);
     }
   } else {
-    /* ---------- DIBUJO 2D PARA ARANDELAS (EJERCICIO 2a: f(x)=3x², y=4, giro eje X) ---------- */
-    // Región acotada entre y = 3x² e y = 4
+    /* ---------- DISCOS / ARANDELAS (ISMAI y 2a) ---------- */
+    // Región acotada
     ctx.beginPath();
-    ctx.moveTo(toX(cfg.a), toY(4));
-    ctx.lineTo(toX(cfg.b), toY(4));
+    for (let i = 0; i <= 120; i++) {
+      const xv = cfg.a + ((cfg.b - cfg.a) * i) / 120;
+      if (i === 0) ctx.moveTo(toX(xv), toY(cfg.R(xv)));
+      else ctx.lineTo(toX(xv), toY(cfg.R(xv)));
+    }
     for (let i = 120; i >= 0; i--) {
       const xv = cfg.a + ((cfg.b - cfg.a) * i) / 120;
       ctx.lineTo(toX(xv), toY(cfg.r(xv)));
     }
     ctx.closePath();
-    ctx.fillStyle = 'rgba(37, 99, 235, 0.16)';
+    ctx.fillStyle = 'rgba(37, 99, 235, 0.17)';
     ctx.fill();
 
-    // Partición N franjas verticales entre y = 3x² e y = 4
+    // Partición N franjas
     const { pieces, dx } = computeRiemannPieces(cfg, state.nShells);
     pieces.forEach((wsh) => {
       const x1 = toX(wsh.xLeft);
       const x2 = toX(wsh.xRight);
       const yTop = toY(wsh.R);
       const yBot = toY(wsh.r);
-      ctx.fillStyle = state.showNShells ? 'rgba(13, 148, 136, 0.24)' : 'rgba(148, 163, 184, 0.14)';
-      ctx.strokeStyle = state.showNShells ? 'rgba(13, 148, 136, 0.65)' : 'rgba(100, 116, 139, 0.35)';
+      ctx.fillStyle = state.showNShells ? 'rgba(14, 165, 233, 0.24)' : 'rgba(148, 163, 184, 0.12)';
+      ctx.strokeStyle = state.showNShells ? 'rgba(2, 132, 199, 0.65)' : 'rgba(100, 116, 139, 0.32)';
       ctx.lineWidth = 1;
       ctx.fillRect(x1, yTop, Math.max(1, x2 - x1), Math.max(0, yBot - yTop));
       ctx.strokeRect(x1, yTop, Math.max(1, x2 - x1), Math.max(0, yBot - yTop));
     });
 
-    // Recta superior y = 4
-    ctx.strokeStyle = '#7c3aed';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(toX(cfg.xMin2D), toY(4));
-    ctx.lineTo(toX(cfg.xMax2D), toY(4));
-    ctx.stroke();
-    ctx.fillStyle = '#6d28d9';
-    ctx.font = '700 11.5px Inter, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('y = 4 (techo → R = 4)', toX(cfg.xMin2D) + 8, toY(4) - 7);
-
-    // Parábola f(x) = 3x²
-    ctx.strokeStyle = '#1d4ed8';
-    ctx.lineWidth = 2.8;
-    ctx.beginPath();
-    let started = false;
-    for (let i = 0; i <= 160; i++) {
-      const xv = cfg.xMin2D + ((cfg.xMax2D - cfg.xMin2D) * i) / 160;
-      const yv = 3 * xv * xv;
-      if (yv > cfg.yMax2D) continue;
-      if (!started) {
-        ctx.moveTo(toX(xv), toY(yv));
-        started = true;
-      } else {
-        ctx.lineTo(toX(xv), toY(yv));
+    if (cfg.id === 'ismai') {
+      // Parábola y = x²
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      for (let i = 0; i <= 160; i++) {
+        const xv = -1.22 + (2.44 * i) / 160;
+        if (i === 0) ctx.moveTo(toX(xv), toY(xv * xv));
+        else ctx.lineTo(toX(xv), toY(xv * xv));
       }
-    }
-    ctx.stroke();
+      ctx.stroke();
 
-    // Eje Y normal en x = 0
+      // Recta tangente derecha y = 2x - 1
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      ctx.moveTo(toX(0.5), toY(0));
+      ctx.lineTo(toX(1.18), toY(2 * 1.18 - 1));
+      ctx.stroke();
+
+      // Recta tangente izquierda y = -2x - 1
+      ctx.beginPath();
+      ctx.moveTo(toX(-0.5), toY(0));
+      ctx.lineTo(toX(-1.18), toY(-2 * -1.18 - 1));
+      ctx.stroke();
+
+      // Etiquetas de curvas
+      ctx.fillStyle = '#1d4ed8';
+      ctx.font = '700 11.5px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('y = x²', toX(0), toY(0.28));
+
+      ctx.fillStyle = '#dc2626';
+      ctx.font = '700 11px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('y = 2x−1', toX(0.76), toY(0.32));
+      ctx.textAlign = 'right';
+      ctx.fillText('y = −2x−1', toX(-0.76), toY(0.32));
+    } else {
+      // Recop 2a: y = 4 y f(x) = 3x²
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(toX(cfg.xMin2D), toY(4));
+      ctx.lineTo(toX(cfg.xMax2D), toY(4));
+      ctx.stroke();
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = '700 11.5px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('y = 4 (R = 4)', toX(cfg.xMin2D) + 8, toY(4) - 7);
+
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i <= 160; i++) {
+        const xv = cfg.xMin2D + ((cfg.xMax2D - cfg.xMin2D) * i) / 160;
+        const yv = 3 * xv * xv;
+        if (yv > cfg.yMax2D) continue;
+        if (!started) {
+          ctx.moveTo(toX(xv), toY(yv));
+          started = true;
+        } else {
+          ctx.lineTo(toX(xv), toY(yv));
+        }
+      }
+      ctx.stroke();
+    }
+
+    // Eje Y de referencia
     ctx.strokeStyle = '#64748b';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
@@ -970,7 +1027,7 @@ function draw2D() {
     ctx.lineTo(toX(0), pad.top + plotH + 6);
     ctx.stroke();
 
-    // Eje X VERDE (Eje de giro horizontal)
+    // Eje X verde (giro)
     ctx.strokeStyle = '#16a34a';
     ctx.lineWidth = 3.4;
     ctx.beginPath();
@@ -983,67 +1040,76 @@ function draw2D() {
     ctx.textAlign = 'right';
     ctx.fillText('↻ Eje X (giro)', pad.left + plotW - 4, toY(0) - 8);
 
-    // Franja vertical destacada en x0 + flechas de R(x0)=4 y r(x0)=3x0² medidas desde el eje X
+    // Franja muestra destacada en x0
     if (state.showSampleShell) {
       const rIn = cfg.r(state.x0);
       const rOut = cfg.R(state.x0);
-      const dxVisPx = Math.max(9, (dx / (cfg.xMax2D - cfg.xMin2D)) * plotW * 0.78);
+      const dxVisPx = Math.max(9, (dx / (cfg.xMax2D - cfg.xMin2D)) * plotW * 0.72);
       const cx = toX(state.x0);
       const yTop = toY(rOut);
       const yInner = toY(rIn);
       const yZero = toY(0);
 
-      // Zona de hueco entre el eje X (y=0) y la parábola (y=3x₀²)
-      ctx.save();
-      ctx.setLineDash([4, 3]);
-      ctx.strokeStyle = '#e11d48';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(cx, yZero);
-      ctx.lineTo(cx, yInner);
-      ctx.stroke();
-      ctx.restore();
+      // Hueco rojo desde el eje X hasta r(x0)
+      if (rIn > 0.004) {
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(cx, yZero);
+        ctx.lineTo(cx, yInner);
+        ctx.stroke();
+        ctx.restore();
+      }
 
-      // Franja naranja (entre rIn y rOut) que al girar genera la arandela
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.85)';
-      ctx.strokeStyle = '#b45309';
+      // Franja azul celeste (la pieza que gira)
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.85)';
+      ctx.strokeStyle = '#0369a1';
       ctx.lineWidth = 1.9;
       ctx.fillRect(cx - dxVisPx / 2, yTop, dxVisPx, Math.max(2, yInner - yTop));
       ctx.strokeRect(cx - dxVisPx / 2, yTop, dxVisPx, Math.max(2, yInner - yTop));
 
-      // Cota vertical para R = 4 (desde eje X hasta y = 4) ligeramente desplazada
       const side = state.x0 >= 0 ? 1 : -1;
-      const xRLine = cx + side * (dxVisPx / 2 + 10);
-      ctx.strokeStyle = '#6d28d9';
-      ctx.lineWidth = 1.8;
+      const xRLine = cx + side * (dxVisPx / 2 + 9);
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.lineWidth = 1.7;
       ctx.beginPath();
       ctx.moveTo(xRLine, yZero);
       ctx.lineTo(xRLine, yTop);
       ctx.stroke();
 
-      ctx.fillStyle = '#6d28d9';
+      ctx.fillStyle = '#1e3a8a';
       ctx.font = '700 11px JetBrains Mono, monospace';
       ctx.textAlign = side > 0 ? 'left' : 'right';
-      ctx.fillText('R = 4', xRLine + side * 5, (yZero + yTop) / 2);
+      ctx.fillText(`R=${fmt(rOut)}`, xRLine + side * 4, (yZero + yTop) / 2);
 
-      // Etiqueta r = 3x₀² (hueco desde eje X hasta la parábola)
-      ctx.fillStyle = '#e11d48';
-      ctx.textAlign = side > 0 ? 'right' : 'left';
-      if (yZero - yInner > 16) {
-        ctx.fillText(`r = ${fmt(rIn)}`, cx - side * (dxVisPx / 2 + 6), (yZero + yInner) / 2 + 4);
+      if (rIn > 0.004 && yZero - yInner > 16) {
+        ctx.fillStyle = '#dc2626';
+        ctx.textAlign = side > 0 ? 'right' : 'left';
+        ctx.fillText(`r=${fmt(rIn)}`, cx - side * (dxVisPx / 2 + 5), (yZero + yInner) / 2 + 4);
       }
     }
 
-    // Puntos de intersección (-1.15, 4) y (1.15, 4)
-    [
-      { x: -X_LIMIT_2A, y: 4, lbl: '(-1,15 ; 4)' },
-      { x: X_LIMIT_2A, y: 4, lbl: '(1,15 ; 4)' }
-    ].forEach((pt) => {
+    // Puntos clave
+    const pts = cfg.id === 'ismai'
+      ? [
+          { x: -1, y: 1, lbl: 'B(−1, 1)', align: 'right', dx: -7, dy: -6 },
+          { x: 1, y: 1, lbl: 'A(1, 1)', align: 'left', dx: 7, dy: -6 },
+          { x: -0.5, y: 0, lbl: '−0,5', align: 'center', dx: 0, dy: 18 },
+          { x: 0.5, y: 0, lbl: '0,5', align: 'center', dx: 0, dy: 18 }
+        ]
+      : [
+          { x: -X_LIMIT_2A, y: 4, lbl: '(−1,15 ; 4)', align: 'right', dx: -7, dy: 16 },
+          { x: X_LIMIT_2A, y: 4, lbl: '(1,15 ; 4)', align: 'left', dx: 7, dy: 16 }
+        ];
+
+    pts.forEach((pt) => {
       const px = toX(pt.x);
       const py = toY(pt.y);
       ctx.beginPath();
-      ctx.arc(px, py, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#1d4ed8';
+      ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#1e3a8a';
       ctx.fill();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.5;
@@ -1051,20 +1117,22 @@ function draw2D() {
 
       ctx.fillStyle = '#0f172a';
       ctx.font = '700 11px Inter, sans-serif';
-      ctx.textAlign = pt.x < 0 ? 'right' : 'left';
-      ctx.fillText(pt.lbl, px + (pt.x < 0 ? -7 : 7), py + 16);
+      ctx.textAlign = pt.align;
+      ctx.fillText(pt.lbl, px + pt.dx, py + pt.dy);
     });
 
-    // Ticks numéricos
     ctx.fillStyle = '#475569';
     ctx.font = '600 11px JetBrains Mono, monospace';
     ctx.textAlign = 'center';
-    [-1.5, -1, -0.5, 0, 0.5, 1, 1.5].forEach((gx) => {
+    const xTicks = cfg.id === 'ismai' ? [-1, -0.5, 0, 0.5, 1] : [-1.5, -1, -0.5, 0, 0.5, 1, 1.5];
+    xTicks.forEach((gx) => {
+      if (cfg.id === 'ismai' && Math.abs(gx) === 0.5) return;
       ctx.fillText(fmt(gx, gx % 1 === 0 ? 0 : 1), toX(gx), toY(0) + 18);
     });
     ctx.textAlign = 'right';
-    [1, 2, 3, 4].forEach((gy) => {
-      ctx.fillText(String(gy), toX(0) - 6, toY(gy) + 4);
+    const yTicks = cfg.id === 'ismai' ? [0.5, 1] : [1, 2, 3, 4];
+    yTicks.forEach((gy) => {
+      ctx.fillText(fmt(gy, cfg.id === 'ismai' ? 1 : 0), toX(0) - 6, toY(gy) + 4);
     });
   }
 
@@ -1073,8 +1141,8 @@ function draw2D() {
 
 /* =========================================================================
    LIENZO DIDÁCTICO INFERIOR:
-   - Si es CAPAS: Cortar y desenrollar el tubo (2πr · h · dx)
-   - Si es ARANDELAS: Moneda perforada vista de frente y de canto (π(R² − r²) · dx)
+   - CAPAS: Cortar y desenrollar el tubo (2πr · h · dx)
+   - ARANDELAS: Extracción coaxial 3D del núcleo rojo desde DENTRO del disco azul
    ========================================================================= */
 function drawAnatomyCanvas() {
   const canvas = dom.canvasUnroll;
@@ -1097,7 +1165,7 @@ function drawAnatomyCanvas() {
   const dx = (cfg.b - cfg.a) / state.nShells;
 
   if (cfg.method === 'shells') {
-    /* ---------- ANATOMÍA DE UNA CAPA CILÍNDRICA ---------- */
+    /* ---------- CAPA CILÍNDRICA (DESENROLLAR) ---------- */
     const r = state.x0;
     const h = cfg.h(r);
     const perim = 2 * Math.PI * r;
@@ -1109,15 +1177,15 @@ function drawAnatomyCanvas() {
     const ry = rx * 0.36;
     const cylH = Math.max(12, (h / 2.2) * 84);
 
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
-    ctx.strokeStyle = '#d97706';
+    ctx.fillStyle = 'rgba(14, 165, 233, 0.28)';
+    ctx.strokeStyle = '#0369a1';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.ellipse(cylCx, cylCy + cylH / 2, rx, ry, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.48)';
+    ctx.fillStyle = 'rgba(14, 165, 233, 0.52)';
     ctx.fillRect(cylCx - rx, cylCy - cylH / 2, rx * 2, cylH);
     ctx.beginPath();
     ctx.moveTo(cylCx - rx, cylCy - cylH / 2);
@@ -1126,7 +1194,7 @@ function drawAnatomyCanvas() {
     ctx.lineTo(cylCx + rx, cylCy + cylH / 2);
     ctx.stroke();
 
-    ctx.fillStyle = '#fbbf24';
+    ctx.fillStyle = '#38bdf8';
     ctx.beginPath();
     ctx.ellipse(cylCx, cylCy - cylH / 2, rx, ry, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -1140,7 +1208,7 @@ function drawAnatomyCanvas() {
 
     ctx.save();
     ctx.setLineDash([3, 3]);
-    ctx.strokeStyle = '#e11d48';
+    ctx.strokeStyle = '#dc2626';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(cylCx, cylCy - cylH / 2 + ry * 0.8);
@@ -1153,7 +1221,6 @@ function drawAnatomyCanvas() {
     ctx.textAlign = 'center';
     ctx.fillText('Tubo vertical', cylCx, H - 12);
 
-    // Flecha
     const arrowX1 = W * 0.34;
     const arrowX2 = W * 0.41;
     ctx.strokeStyle = '#64748b';
@@ -1166,7 +1233,6 @@ function drawAnatomyCanvas() {
     ctx.lineTo(arrowX2 - 6, H * 0.5 + 5);
     ctx.stroke();
 
-    // Placa extendida
     const boxLeft = W * 0.46;
     const maxPlateW = W * 0.44;
     const maxPerim = 2 * Math.PI * cfg.b;
@@ -1177,8 +1243,8 @@ function drawAnatomyCanvas() {
     const depthX = 10;
     const depthY = -7;
 
-    ctx.fillStyle = '#fcd34d';
-    ctx.strokeStyle = '#b45309';
+    ctx.fillStyle = '#7dd3fc';
+    ctx.strokeStyle = '#0369a1';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(boxLeft, boxTop);
@@ -1189,7 +1255,7 @@ function drawAnatomyCanvas() {
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#d97706';
+    ctx.fillStyle = '#0284c7';
     ctx.beginPath();
     ctx.moveTo(boxLeft + currentPlateW, boxTop);
     ctx.lineTo(boxLeft + currentPlateW + depthX, boxTop + depthY);
@@ -1199,7 +1265,7 @@ function drawAnatomyCanvas() {
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.82)';
+    ctx.fillStyle = 'rgba(14, 165, 233, 0.85)';
     ctx.fillRect(boxLeft, boxTop, currentPlateW, plateH);
     ctx.strokeRect(boxLeft, boxTop, currentPlateW, plateH);
 
@@ -1209,7 +1275,7 @@ function drawAnatomyCanvas() {
     ctx.fillText(`Largo = 2πr = ${fmt(perim)}`, boxLeft + currentPlateW / 2, boxTop + plateH + 20);
     ctx.textAlign = 'left';
     ctx.fillText(`h = ${fmt(h)}`, boxLeft + currentPlateW + depthX + 6, boxTop + plateH / 2 + 4);
-    ctx.fillStyle = '#b45309';
+    ctx.fillStyle = '#0369a1';
     ctx.fillText(`Δx = ${fmt(dx)}`, boxLeft + currentPlateW + depthX - 8, boxTop + depthY - 5);
 
     const dV = perim * h * dx;
@@ -1220,20 +1286,20 @@ function drawAnatomyCanvas() {
         altura <code>h = ${fmt(h)}</code> ·
         grosor <code>Δx = ${fmt(dx)}</code>
       </div>
-      <div style="font-family:var(--mono); font-weight:800; color:#b45309;">
+      <div style="font-family:var(--mono); font-weight:800; color:#0369a1;">
         ΔV = 2πr · h · Δx = ${fmt(dV, 3)} u³
       </div>
     `;
   } else {
-    /* ---------- DESGLOSE 3D ANIMADO DE UNA ARANDELA (CILINDRO EXTERIOR − CILINDRO INTERIOR) ---------- */
-    const R = cfg.R(state.x0); // 4
-    const r = cfg.r(state.x0); // 3x₀²
+    /* ---------- EXTRACCIÓN COAXIAL 3D (DISCO AZUL + NÚCLEO ROJO QUE SALE DE SU CENTRO) ---------- */
+    const R = cfg.R(state.x0);
+    const r = cfg.r(state.x0);
+    const hasHole = r > 0.004;
     const areaExt = Math.PI * R * R;
     const areaInt = Math.PI * r * r;
-    const areaWasher = areaExt - areaInt;
     const vExt = areaExt * dx;
     const vInt = areaInt * dx;
-    const dV = areaWasher * dx;
+    const dV = (areaExt - areaInt) * dx;
 
     const p = state.washerPhase; // [0, 1]
     const ease = (x) => {
@@ -1241,183 +1307,190 @@ function drawAnatomyCanvas() {
       return c * c * (3 - 2 * c);
     };
 
-    // Fases de animación:
-    // tMark: 0 -> 1 en p ∈ [0.22, 0.50] (aparece el cilindro rojo del hueco)
-    // tSlide: 0 -> 1 en p ∈ [0.52, 1.00] (el cilindro rojo sale deslizado hacia la derecha)
-    const tMark = ease((p - 0.22) / 0.28);
-    const tSlide = ease((p - 0.52) / 0.48);
+    const tMark = ease((p - 0.22) / 0.26);
+    const tSlide = hasHole ? ease((p - 0.50) / 0.50) : 0;
 
-    // Parámetros de proyección oblicua (moneda tumbada de canto sobre el eje X)
+    // Geometría de proyección oblicua (cilindro tumbado sobre el eje X)
     const cy = H * 0.50;
+    const maxRVal = cfg.id === 'ismai' ? 1.0 : 4.0;
     const maxRy = Math.min(68, H * 0.27);
-    const rxRatio = 0.32; // perspectiva limpia de las caras circulares
-    const thickPx = Math.max(32, Math.min(54, 30 + dx * 52)); // grosor visible ("altura" Δx)
+    const rxRatio = 0.34;
+    const thickPx = Math.max(36, Math.min(54, 34 + (dx / (cfg.b - cfg.a)) * 120));
 
-    const outerRy = maxRy;
+    const outerRy = Math.max(12, (R / maxRVal) * maxRy);
     const outerRx = outerRy * rxRatio;
-    const innerRy = Math.max(0, (r / R) * maxRy);
+    const innerRy = hasHole ? Math.max(4, (r / maxRVal) * maxRy) : 0;
     const innerRx = innerRy * rxRatio;
 
-    // Posición base izquierda (el disco exterior / arandela)
-    const leftCx = W * 0.29 - thickPx * 0.5;
-    // El cilindro interior arranca dentro y se desliza hacia la derecha hasta W * 0.72
-    const targetRightCx = W * 0.73 - thickPx * 0.5;
-    const innerCx = leftCx + (targetRightCx - leftCx) * tSlide;
+    const leftX0 = W * 0.30 - thickPx * 0.5;
+    const frontPlaneX = leftX0 + thickPx; // plano de la cara frontal del disco/arandela
+    // El núcleo rojo se desplaza coaxialmente desde leftX0 hasta salir completamente por la derecha
+    const slideDist = (W * 0.70 - thickPx * 0.5) - leftX0;
+    const coreX0 = leftX0 + slideDist * tSlide;
 
-    // Helper: traza la silueta cerrada exacta del cuerpo de un cilindro horizontal
+    // Helpers limpios para siluetas cilíndricas
     const traceCylinderBody = (x0, rx, ry) => {
       ctx.beginPath();
       ctx.moveTo(x0, cy - ry);
       ctx.lineTo(x0 + thickPx, cy - ry);
-      // Arco derecho de la cara frontal (de arriba -π/2 a abajo π/2 en sentido horario)
       ctx.ellipse(x0 + thickPx, cy, rx, ry, 0, -Math.PI / 2, Math.PI / 2, false);
       ctx.lineTo(x0, cy + ry);
-      // Arco izquierdo de la cara trasera (de abajo π/2 a arriba -π/2 en sentido horario)
       ctx.ellipse(x0, cy, rx, ry, 0, Math.PI / 2, -Math.PI / 2, false);
       ctx.closePath();
     };
 
-    // Helper: cilindro sólido horizontal tumbado entre [x0, x0 + thick]
-    const drawSolidDiskX = (x0, ry, bodyTop, bodyMid, bodyBot, faceFill, strokeCol, alpha = 1) => {
-      if (ry < 0.8) return;
-      const rx = ry * rxRatio;
+    const drawCoreCylinder = (x0, rx, ry, alpha = 1) => {
+      if (ry < 1) return;
       ctx.save();
       ctx.globalAlpha = alpha;
-
-      // Cuerpo cilíndrico lateral con sombreado suave 3D (grosor Δx)
-      const grad = ctx.createLinearGradient(0, cy - ry, 0, cy + ry);
-      grad.addColorStop(0, bodyTop);
-      grad.addColorStop(0.42, bodyMid);
-      grad.addColorStop(1, bodyBot);
-
+      const g = ctx.createLinearGradient(0, cy - ry, 0, cy + ry);
+      g.addColorStop(0, '#fca5a5');
+      g.addColorStop(0.42, '#dc2626');
+      g.addColorStop(1, '#991b1b');
       traceCylinderBody(x0, rx, ry);
-      ctx.fillStyle = grad;
+      ctx.fillStyle = g;
       ctx.fill();
-      ctx.strokeStyle = strokeCol;
-      ctx.lineWidth = 1.9;
+      ctx.strokeStyle = '#7f1d1d';
+      ctx.lineWidth = 1.6;
       ctx.stroke();
 
-      // Cara delantera circular (en x0 + thickPx)
       ctx.beginPath();
       ctx.ellipse(x0 + thickPx, cy, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fillStyle = faceFill;
+      ctx.fillStyle = '#fecaca';
       ctx.fill();
-      ctx.strokeStyle = strokeCol;
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#991b1b';
+      ctx.lineWidth = 1.8;
       ctx.stroke();
-
-      // Línea punteada sutil de la cara trasera oculta (para reforzar la idea de 3D)
-      ctx.save();
-      ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = strokeCol;
-      ctx.globalAlpha = alpha * 0.35;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.ellipse(x0, cy, rx, ry, 0, -Math.PI / 2, Math.PI / 2, false);
-      ctx.stroke();
-      ctx.restore();
-
       ctx.restore();
     };
 
-    // Helper: arandela (cilindro con agujero) horizontal entre [x0, x0 + thick]
-    const drawWasherX = (x0, rOutY, rInY, blendOrange) => {
-      const rxOut = rOutY * rxRatio;
-      const rxIn = rInY * rxRatio;
-
-      // Mezcla suave de color: morado (disco macizo) -> naranja (arandela final)
-      const mix = (a, b, t) => Math.round(a + (b - a) * t);
-      const bodyTop = `rgb(${mix(167, 253, blendOrange)}, ${mix(139, 186, blendOrange)}, ${mix(250, 116, blendOrange)})`;
-      const bodyMid = `rgb(${mix(124, 245, blendOrange)}, ${mix(58, 158, blendOrange)}, ${mix(237, 11, blendOrange)})`;
-      const bodyBot = `rgb(${mix(91, 180, blendOrange)}, ${mix(33, 83, blendOrange)}, ${mix(182, 9, blendOrange)})`;
-      const faceCol = `rgb(${mix(196, 253, blendOrange)}, ${mix(181, 224, blendOrange)}, ${mix(253, 71, blendOrange)})`;
-      const strokeCol = blendOrange > 0.45 ? '#b45309' : '#5b21b6';
-
-      // 1) Cuerpo exterior del cilindro/arandela con gradiente 3D
-      const grad = ctx.createLinearGradient(0, cy - rOutY, 0, cy + rOutY);
-      grad.addColorStop(0, bodyTop);
-      grad.addColorStop(0.42, bodyMid);
-      grad.addColorStop(1, bodyBot);
-
-      traceCylinderBody(x0, rxOut, rOutY);
-      ctx.fillStyle = grad;
-      ctx.fill();
-      ctx.strokeStyle = strokeCol;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // 2) Cara frontal con agujero recortado (regla evenodd)
-      ctx.beginPath();
-      ctx.ellipse(x0 + thickPx, cy, rxOut, rOutY, 0, 0, Math.PI * 2, false);
-      if (rInY > 1 && blendOrange > 0.05) {
-        ctx.ellipse(x0 + thickPx, cy, rxIn, rInY, 0, 0, Math.PI * 2, true);
-      }
-      ctx.fillStyle = faceCol;
-      ctx.fill('evenodd');
-
-      // 3) Interior del agujero (recortado exactamente dentro del hueco frontal para ver el espesor Δx)
-      if (rInY > 1 && blendOrange > 0.05) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(x0 + thickPx, cy, rxIn, rInY, 0, 0, Math.PI * 2);
-        ctx.clip();
-
-        // Fondo claro del agujero (se ve a través)
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(x0 + thickPx - rxIn - 2, cy - rInY - 2, rxIn * 2 + 4, rInY * 2 + 4);
-
-        // Pared interior del túnel (elipse trasera desplazada thickPx a la izquierda)
-        const innerGrad = ctx.createLinearGradient(0, cy - rInY, 0, cy + rInY);
-        innerGrad.addColorStop(0, `rgba(120, 53, 15, ${0.42 * blendOrange})`);
-        innerGrad.addColorStop(0.55, `rgba(217, 119, 6, ${0.24 * blendOrange})`);
-        innerGrad.addColorStop(1, `rgba(251, 191, 36, ${0.32 * blendOrange})`);
-
-        ctx.beginPath();
-        ctx.ellipse(x0, cy, rxIn, rInY, 0, 0, Math.PI * 2);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fill();
-
-        // Sombra lateral del túnel dentro del agujero
-        ctx.beginPath();
-        ctx.ellipse(x0 + thickPx, cy, rxIn, rInY, 0, 0, Math.PI * 2, false);
-        ctx.ellipse(x0, cy, rxIn, rInY, 0, 0, Math.PI * 2, true);
-        ctx.fillStyle = innerGrad;
-        ctx.fill('evenodd');
-
-        // Borde trasero interior sutil
-        ctx.beginPath();
-        ctx.ellipse(x0, cy, rxIn, rInY, 0, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(180, 83, 9, ${0.55 * blendOrange})`;
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-
-        ctx.restore();
-      }
-
-      // 4) Borde exterior frontal limpio
-      ctx.beginPath();
-      ctx.ellipse(x0 + thickPx, cy, rxOut, rOutY, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = strokeCol;
-      ctx.lineWidth = 2.1;
-      ctx.stroke();
-
-      // 5) Borde interior del agujero en rojo
-      if (rInY > 1 && blendOrange > 0.05) {
-        ctx.beginPath();
-        ctx.ellipse(x0 + thickPx, cy, rxIn, rInY, 0, 0, Math.PI * 2);
-        ctx.strokeStyle = '#e11d48';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
-    };
-
-    // 1. Eje X verde continuo atravesando todo el montaje
+    // 1. Eje X verde (mitad trasera, detrás del disco)
     ctx.save();
     ctx.strokeStyle = '#16a34a';
     ctx.lineWidth = 2.4;
     ctx.setLineDash([7, 5]);
     ctx.beginPath();
     ctx.moveTo(22, cy);
+    ctx.lineTo(leftX0, cy);
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Cuerpo exterior del disco azul (siempre MISMA paleta azul acero, sin cambios raros)
+    const outerAlpha = (hasHole && tMark > 0.01 && tSlide < 0.08) ? 0.52 : 1.0;
+    ctx.save();
+    ctx.globalAlpha = outerAlpha;
+    const blueGrad = ctx.createLinearGradient(0, cy - outerRy, 0, cy + outerRy);
+    blueGrad.addColorStop(0, '#60a5fa');
+    blueGrad.addColorStop(0.42, '#2563eb');
+    blueGrad.addColorStop(1, '#1e3a8a');
+    traceCylinderBody(leftX0, outerRx, outerRy);
+    ctx.fillStyle = blueGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    // 3. Si estamos en Fase 2 (sin salir aún), dibujamos el núcleo rojo en rayos X DENTRO del disco
+    if (hasHole && tMark > 0.01 && tSlide < 0.05) {
+      drawCoreCylinder(leftX0, innerRx, innerRy, 0.78 * tMark);
+    }
+
+    // 4. Cara frontal del disco azul (con agujero recortado cuando el núcleo empieza a salir)
+    const showHoleOpening = hasHole && tSlide >= 0.05;
+    ctx.save();
+    ctx.globalAlpha = (hasHole && tMark > 0.01 && tSlide < 0.08) ? 0.55 : 1.0;
+    ctx.beginPath();
+    ctx.ellipse(frontPlaneX, cy, outerRx, outerRy, 0, 0, Math.PI * 2, false);
+    if (showHoleOpening) {
+      ctx.ellipse(frontPlaneX, cy, innerRx, innerRy, 0, 0, Math.PI * 2, true);
+    }
+    ctx.fillStyle = '#93c5fd';
+    ctx.fill('evenodd');
+    ctx.restore();
+
+    // 5. Interior del túnel del agujero (recortado estrictamente dentro de la abertura frontal)
+    if (showHoleOpening) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(frontPlaneX, cy, innerRx, innerRy, 0, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Fondo hueco claro
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(frontPlaneX - innerRx - 2, cy - innerRy - 2, innerRx * 2 + 4, innerRy * 2 + 4);
+
+      // Profundidad interior del agujero
+      const tunnelGrad = ctx.createLinearGradient(0, cy - innerRy, 0, cy + innerRy);
+      tunnelGrad.addColorStop(0, 'rgba(30, 58, 138, 0.55)');
+      tunnelGrad.addColorStop(0.55, 'rgba(37, 99, 235, 0.25)');
+      tunnelGrad.addColorStop(1, 'rgba(147, 197, 253, 0.35)');
+      ctx.beginPath();
+      ctx.ellipse(leftX0, cy, innerRx, innerRy, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.ellipse(frontPlaneX, cy, innerRx, innerRy, 0, 0, Math.PI * 2, false);
+      ctx.ellipse(leftX0, cy, innerRx, innerRy, 0, 0, Math.PI * 2, true);
+      ctx.fillStyle = tunnelGrad;
+      ctx.fill('evenodd');
+
+      // Si el núcleo todavía está saliendo, dibujamos la parte de su pared que aún asoma DENTRO del túnel
+      if (coreX0 < frontPlaneX) {
+        drawCoreCylinder(coreX0, innerRx, innerRy, 0.95);
+      }
+      ctx.restore();
+    }
+
+    // 6. Contornos limpios de la cara frontal azul (siempre por ENCIMA de la parte interna del núcleo)
+    ctx.beginPath();
+    ctx.ellipse(frontPlaneX, cy, outerRx, outerRy, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 2.1;
+    ctx.stroke();
+
+    if (showHoleOpening) {
+      ctx.beginPath();
+      ctx.ellipse(frontPlaneX, cy, innerRx, innerRy, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = '#991b1b';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // 7. Parte del núcleo rojo que YA SALIÓ por delante del plano frontal (efecto pistón 100% real)
+    if (hasHole && tSlide >= 0.05) {
+      ctx.save();
+      // Recortamos al lado derecho del plano frontal para que NUNCA monte por encima de la cara azul
+      const clipStartX = coreX0 > frontPlaneX + 8 ? 0 : frontPlaneX;
+      ctx.beginPath();
+      ctx.rect(clipStartX, 0, W - clipStartX, H);
+      ctx.clip();
+
+      // Si aún está parcialmente metido, solo sobresale la parte derecha del núcleo
+      drawCoreCylinder(coreX0, innerRx, innerRy, 1.0);
+      ctx.restore();
+
+      // Si ya salió del todo, trazamos también un pequeño borde izquierdo limpio en la base del cilindro rojo
+      if (coreX0 <= frontPlaneX + 8) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(frontPlaneX, cy, innerRx, innerRy, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 8. Eje X verde continuando hacia la derecha (sale del centro del núcleo)
+    const axisResumeX = (hasHole && tSlide >= 0.05) ? coreX0 + thickPx + innerRx : frontPlaneX + outerRx;
+    ctx.save();
+    ctx.strokeStyle = '#16a34a';
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.moveTo(Math.min(W - 22, axisResumeX), cy);
     ctx.lineTo(W - 22, cy);
     ctx.stroke();
     ctx.restore();
@@ -1427,175 +1500,138 @@ function drawAnatomyCanvas() {
     ctx.textAlign = 'right';
     ctx.fillText('Eje X', W - 22, cy - 8);
 
-    // 2. Dibujamos el disco exterior / arandela a la izquierda
-    drawWasherX(leftCx, outerRy, innerRy, tSlide);
-
-    // Etiqueta superior de fase izquierda
+    // 9. Etiquetas y cotas claras
+    const leftCenterX = leftX0 + thickPx * 0.5;
     ctx.textAlign = 'center';
     ctx.font = '700 11.5px Inter, sans-serif';
-    const leftLabelX = leftCx + thickPx * 0.5;
-    if (tSlide < 0.2) {
-      ctx.fillStyle = '#6d28d9';
-      ctx.fillText(`Disco grande (R = 4)`, leftLabelX, 22);
+    if (!hasHole) {
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillText('DISCO MACIZO (sin hueco)', leftCenterX, 22);
+    } else if (tSlide < 0.15) {
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillText('Disco exterior (azul)', leftCenterX, 22);
     } else {
-      ctx.fillStyle = '#b45309';
-      ctx.fillText(`Arandela final (naranja)`, leftLabelX, 22);
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillText('Arandela resultante', leftCenterX, 22);
     }
 
-    // Cota horizontal del grosor ("altura" del cilindro) = Δx en la parte superior del disco
+    // Cota de grosor Δx arriba del disco azul
     const brY = cy - outerRy - 11;
-    ctx.strokeStyle = '#b45309';
-    ctx.lineWidth = 1.7;
+    ctx.strokeStyle = '#1e40af';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(leftCx, brY);
-    ctx.lineTo(leftCx + thickPx, brY);
-    ctx.moveTo(leftCx, brY - 4);
-    ctx.lineTo(leftCx, brY + 4);
-    ctx.moveTo(leftCx + thickPx, brY - 4);
-    ctx.lineTo(leftCx + thickPx, brY + 4);
+    ctx.moveTo(leftX0, brY);
+    ctx.lineTo(frontPlaneX, brY);
+    ctx.moveTo(leftX0, brY - 4);
+    ctx.lineTo(leftX0, brY + 4);
+    ctx.moveTo(frontPlaneX, brY - 4);
+    ctx.lineTo(frontPlaneX, brY + 4);
     ctx.stroke();
-    ctx.fillStyle = '#b45309';
+    ctx.fillStyle = '#1e40af';
     ctx.font = '700 11px JetBrains Mono, monospace';
-    ctx.fillText(`grosor Δx = ${fmt(dx)}`, leftLabelX, brY - 7);
+    ctx.fillText(`Δx = ${fmt(dx)}`, leftCenterX, brY - 7);
 
-    // Flecha vertical del radio exterior R = 4
-    ctx.strokeStyle = '#6d28d9';
+    // Flecha radio exterior R
+    ctx.strokeStyle = '#1e3a8a';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(leftCx - 16, cy);
-    ctx.lineTo(leftCx - 16, cy - outerRy);
+    ctx.moveTo(leftX0 - 15, cy);
+    ctx.lineTo(leftX0 - 15, cy - outerRy);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(leftCx - 20, cy - outerRy + 6);
-    ctx.lineTo(leftCx - 16, cy - outerRy);
-    ctx.lineTo(leftCx - 12, cy - outerRy + 6);
+    ctx.moveTo(leftX0 - 19, cy - outerRy + 6);
+    ctx.lineTo(leftX0 - 15, cy - outerRy);
+    ctx.lineTo(leftX0 - 11, cy - outerRy + 6);
     ctx.stroke();
-    ctx.fillStyle = '#6d28d9';
-    ctx.font = '700 11.5px JetBrains Mono, monospace';
+    ctx.fillStyle = '#1e3a8a';
     ctx.textAlign = 'right';
-    ctx.fillText('R = 4', leftCx - 22, cy - outerRy * 0.5 + 4);
+    ctx.fillText(`R = ${fmt(R)}`, leftX0 - 21, cy - outerRy * 0.5 + 4);
 
-    // 3. Cilindro interior rojo (hueco) que aparece en fase 2 y sale deslizado en fase 3
-    if (tMark > 0.01) {
-      if (innerRy > 1.2) {
-        drawSolidDiskX(
-          innerCx,
-          innerRy,
-          '#fda4af',
-          '#f43f5e',
-          '#be123c',
-          '#fecdd3',
-          '#9f1239',
-          0.35 + 0.65 * tMark
-        );
-      } else {
-        // Cuando x₀ ≈ 0, el radio interior es casi 0 (casi un disco macizo)
-        ctx.save();
-        ctx.fillStyle = '#be123c';
-        ctx.globalAlpha = tMark;
-        ctx.beginPath();
-        ctx.arc(innerCx + thickPx * 0.5, cy, 4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
+    // Etiqueta del núcleo extraído si hay hueco y salió
+    if (hasHole && tSlide > 0.25) {
+      const coreMidX = coreX0 + thickPx * 0.5;
+      const gapMid = (frontPlaneX + coreX0) * 0.5;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (tSlide - 0.2) * 1.6);
 
-      // Signo de resta "−" y flecha de extracción durante la fase 3
-      if (tSlide > 0.12) {
-        const midX = (leftCx + thickPx + innerCx) * 0.5;
-        ctx.save();
-        ctx.globalAlpha = Math.min(1, tSlide * 1.4);
-
-        // Flecha sutil de extracción
-        ctx.strokeStyle = '#e11d48';
-        ctx.lineWidth = 1.8;
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath();
-        ctx.moveTo(leftCx + thickPx + outerRx + 6, cy + 20);
-        ctx.lineTo(innerCx - innerRx - 8, cy + 20);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Etiqueta grande de "se quita (−)"
-        ctx.fillStyle = '#e11d48';
+      if (coreX0 > frontPlaneX + 26) {
+        ctx.fillStyle = '#dc2626';
         ctx.font = '800 22px Inter, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('−', midX, cy - 12);
-
-        ctx.font = '700 10.5px Inter, sans-serif';
-        ctx.fillText('se extrae el hueco', midX, cy + 36);
-        ctx.restore();
+        ctx.fillText('−', gapMid, cy - 16);
       }
 
-      // Etiquetas sobre el cilindro rojo extraído
-      if (tSlide > 0.35) {
-        const rightLabelX = innerCx + thickPx * 0.5;
-        ctx.save();
-        ctx.globalAlpha = Math.min(1, (tSlide - 0.3) * 1.8);
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#be123c';
-        ctx.font = '700 11.5px Inter, sans-serif';
-        ctx.fillText(`Hueco extraído (r = 3x₀²)`, rightLabelX, 22);
+      ctx.fillStyle = '#991b1b';
+      ctx.font = '700 11.5px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Núcleo extraído (hueco)', coreMidX, 22);
 
-        // Cota de r
-        ctx.font = '700 11px JetBrains Mono, monospace';
-        ctx.fillText(`r = ${fmt(r)}`, rightLabelX, cy + Math.max(24, innerRy) + 18);
-        ctx.fillText(`πr²·Δx = ${fmt(vInt, 2)}`, rightLabelX, cy + Math.max(24, innerRy) + 33);
-
-        // Cota de grosor Δx también en el hueco (¡es el mismo espesor!)
-        const brY2 = cy - Math.max(12, innerRy) - 11;
-        ctx.strokeStyle = '#be123c';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(innerCx, brY2);
-        ctx.lineTo(innerCx + thickPx, brY2);
-        ctx.stroke();
-        ctx.fillText(`Δx`, rightLabelX, brY2 - 5);
-        ctx.restore();
-      }
+      ctx.font = '700 11px JetBrains Mono, monospace';
+      ctx.fillText(`r = ${fmt(r)}`, coreMidX, cy + Math.max(24, innerRy) + 18);
+      ctx.fillText(`Δx = ${fmt(dx)}`, coreMidX, cy - Math.max(14, innerRy) - 10);
+      ctx.restore();
     }
 
-    // 4. Barra resumen inferior dentro del canvas
+    // Resumen inferior en el canvas
     ctx.fillStyle = '#0f172a';
     ctx.font = '700 11.5px JetBrains Mono, monospace';
     ctx.textAlign = 'center';
-    if (p < 0.25) {
+    if (!hasHole) {
       ctx.fillText(
-        `Paso 1: Disco sólido = πR² · Δx = π(4²) · ${fmt(dx)} = ${fmt(vExt, 2)} u³`,
+        `Zona sin hueco (|x₀| ≤ 0,5): ΔV = πR² · Δx = π(${fmt(R)}²) · ${fmt(dx)} = ${fmt(vExt, 4)} u³`,
         W * 0.5,
         H - 14
       );
-    } else if (p < 0.56) {
+    } else if (p < 0.25) {
       ctx.fillText(
-        `Paso 2: Marcamos el hueco interior de radio r = ${fmt(r)} (mismo grosor Δx)`,
+        `Paso 1: Disco macizo azul = πR² · Δx = ${fmt(vExt, cfg.volDigits)} u³`,
+        W * 0.5,
+        H - 14
+      );
+    } else if (p < 0.55) {
+      ctx.fillText(
+        `Paso 2: Núcleo rojo interior (r = ${fmt(r)}, mismo grosor Δx)`,
         W * 0.5,
         H - 14
       );
     } else {
       ctx.fillText(
-        `ΔV = πR²·Δx − πr²·Δx = ${fmt(vExt, 2)} − ${fmt(vInt, 2)} = ${fmt(dV, 2)} u³`,
+        `ΔV = π(R² − r²)·Δx = ${fmt(vExt, cfg.volDigits)} − ${fmt(vInt, cfg.volDigits)} = ${fmt(dV, cfg.volDigits)} u³`,
         W * 0.5,
         H - 14
       );
     }
 
-    dom.shellLiveFormula.innerHTML = `
-      <div>
-        <strong>Arandela en x₀ = ${fmt(state.x0)}:</strong>
-        <code>R = 4</code> ·
-        <code>r = 3(${fmt(state.x0)})² = ${fmt(r)}</code> ·
-        grosor («altura») <code>Δx = ${fmt(dx)}</code>
-      </div>
-      <div style="font-family:var(--mono); font-weight:800; color:#b45309;">
-        ΔV = π(${fmt(R,0)}² − ${fmt(r)}²)·${fmt(dx)} = ${fmt(dV, 3)} u³
-      </div>
-    `;
+    dom.shellLiveFormula.innerHTML = hasHole
+      ? `
+        <div>
+          <strong>Arandela en x₀ = ${fmt(state.x0)}:</strong>
+          <code>R = ${fmt(R)}</code> ·
+          <code>r = ${fmt(r)}</code> ·
+          grosor <code>Δx = ${fmt(dx)}</code>
+        </div>
+        <div style="font-family:var(--mono); font-weight:800; color:#1e40af;">
+          ΔV = π(${fmt(R)}² − ${fmt(r)}²)·${fmt(dx)} = ${fmt(dV, cfg.volDigits + 1)} u³
+        </div>
+      `
+      : `
+        <div>
+          <strong>Disco macizo en x₀ = ${fmt(state.x0)}:</strong>
+          <code>R = ${fmt(R)}</code> ·
+          <code>r = 0</code> (no hay hueco) ·
+          grosor <code>Δx = ${fmt(dx)}</code>
+        </div>
+        <div style="font-family:var(--mono); font-weight:800; color:#1e40af;">
+          ΔV = π·${fmt(R)}²·${fmt(dx)} = ${fmt(vExt, cfg.volDigits + 1)} u³
+        </div>
+      `;
   }
 
   ctx.restore();
 }
 
 /* =========================================================================
-   ARRASTRAR LA FRANJA DIRECTAMENTE SOBRE EL LIENZO 2D
+   ARRASTRAR FRANJA DIRECTAMENTE SOBRE EL LIENZO 2D
    ========================================================================= */
 function setup2DCanvasDragging() {
   let dragging = false;
@@ -1650,36 +1686,42 @@ function syncWasherPhaseUI() {
 
 function syncUIAndRedraw() {
   const cfg = CASES[state.currentCase];
+  const d = cfg.volDigits;
   const { sum } = computeRiemannPieces(cfg, state.nShells);
   const relErr = (Math.abs(sum - cfg.exactVol) / cfg.exactVol) * 100;
   const sweptFraction = state.angleDeg / 360;
   const sweptVol = cfg.exactVol * sweptFraction;
-  const pieceWord = cfg.method === 'shells' ? (state.nShells === 1 ? 'capa' : 'capas') : (state.nShells === 1 ? 'arandela' : 'arandelas');
+  const pieceWord = cfg.method === 'shells'
+    ? (state.nShells === 1 ? 'capa' : 'capas')
+    : (state.nShells === 1 ? 'pieza' : 'piezas');
 
   dom.lblAngle.textContent = `${Math.round(state.angleDeg)}°`;
   dom.lblX0.textContent = `x₀ = ${fmt(state.x0)}`;
   dom.lblN.textContent = `N = ${state.nShells} ${pieceWord}`;
 
   dom.activeCasePill.textContent = cfg.title;
-  dom.kpiExact.textContent = `${fmt(cfg.exactVol)} u³`;
+  dom.kpiExact.textContent = `${fmt(cfg.exactVol, d)} u³`;
   dom.kpiExactFrac.textContent = `Exacto: ${cfg.exactFracText}`;
 
-  dom.kpiNLabel.textContent = cfg.method === 'shells' ? 'Suma de N Capas' : 'Suma de N Arandelas';
-  dom.kpiRiemann.textContent = `${fmt(sum)} u³`;
+  dom.kpiNLabel.textContent = cfg.method === 'shells' ? 'Suma de N Capas' : 'Suma de N Piezas';
+  dom.kpiRiemann.textContent = `${fmt(sum, d)} u³`;
   dom.kpiRiemannSub.textContent = `N = ${state.nShells} · Error: ${fmt(relErr, 2)}%`;
 
-  dom.kpiSwept.textContent = `${fmt(sweptVol)} u³`;
+  dom.kpiSwept.textContent = `${fmt(sweptVol, d)} u³`;
   dom.kpiSweptSub.textContent = `Giro: ${Math.round(state.angleDeg)}° (${Math.round(sweptFraction * 100)}%)`;
 
   if (cfg.method === 'shells') {
-    dom.overlay2DInfo.textContent = `Franja en x₀ = ${fmt(state.x0)} · radio r = ${fmt(state.x0)} · altura h = ${fmt(cfg.h(state.x0))}`;
+    dom.overlay2DInfo.textContent = `Franja en x₀ = ${fmt(state.x0)} · radio r = ${fmt(state.x0)} · h = ${fmt(cfg.h(state.x0))}`;
   } else {
-    dom.overlay2DInfo.textContent = `Franja en x₀ = ${fmt(state.x0)} · R = 4 · hueco r = ${fmt(cfg.r(state.x0))}`;
+    const rVal = cfg.r(state.x0);
+    dom.overlay2DInfo.textContent = rVal > 0.004
+      ? `Arandela en x₀ = ${fmt(state.x0)} · R = ${fmt(cfg.R(state.x0))} · r = ${fmt(rVal)}`
+      : `Disco macizo en x₀ = ${fmt(state.x0)} · R = ${fmt(cfg.R(state.x0))} · sin hueco`;
   }
 
   dom.overlay3DInfo.textContent = state.angleDeg >= 360
-    ? `Sólido completo (360°) · V = ${fmt(cfg.exactVol)} u³`
-    : `Giro parcial (${Math.round(state.angleDeg)}°) · V = ${fmt(sweptVol)} u³`;
+    ? `Sólido completo (360°) · V = ${fmt(cfg.exactVol, d)} u³`
+    : `Giro parcial (${Math.round(state.angleDeg)}°) · V = ${fmt(sweptVol, d)} u³`;
 
   draw2D();
   drawAnatomyCanvas();
@@ -1703,13 +1745,19 @@ function switchCase(caseId) {
   dom.sliderX0.value = String(state.x0);
 
   // Pestañas
+  dom.tabIsmai.classList.toggle('active', caseId === 'ismai');
   dom.tabA.classList.toggle('active', caseId === 'a');
   dom.tabB.classList.toggle('active', caseId === 'b');
   dom.tab2A.classList.toggle('active', caseId === '2a');
 
-  // Banner superior de método y fórmula
+  // Enunciado
+  dom.statementBadge.textContent = cfg.statementBadge;
+  dom.statementText.innerHTML = cfg.statementHtml;
+  dom.statementMethodPill.innerHTML = cfg.recommendedHtml;
+
+  // Banner superior
   if (!isWasher) {
-    dom.methodCardTitle.textContent = 'Método de las Capas Cilíndricas (Giro eje Y)';
+    dom.methodCardTitle.textContent = 'Método de las Capas Cilíndricas (Eje Y)';
     dom.methodCardPill.textContent = 'Franja ∥ Eje Y';
     dom.methodCardPill.className = 'pill pill-blue';
     dom.methodCardDesc.innerHTML =
@@ -1717,51 +1765,54 @@ function switchCase(caseId) {
     dom.formulaShellWrap.style.display = 'block';
     dom.formulaWasherWrap.style.display = 'none';
   } else {
-    dom.methodCardTitle.textContent = 'Método de las Arandelas (Giro eje X)';
+    dom.methodCardTitle.textContent = caseId === 'ismai'
+      ? 'Método de Discos y Arandelas (Eje X)'
+      : 'Método de las Arandelas (Eje X)';
     dom.methodCardPill.textContent = 'Franja ⊥ Eje X';
-    dom.methodCardPill.className = 'pill pill-violet';
-    dom.methodCardDesc.innerHTML =
-      'La franja vertical es <strong>perpendicular</strong> al eje X. Al girar forma una <strong>moneda con agujero</strong> de radio exterior <strong>R = 4</strong>, radio interior <strong>r = 3x²</strong> y grosor («altura») <strong>dx</strong>.';
+    dom.methodCardPill.className = 'pill pill-blue';
+    dom.methodCardDesc.innerHTML = caseId === 'ismai'
+      ? 'La franja vertical es <strong>perpendicular</strong> al eje X. Para |x| ≤ 0,5 es un <strong>disco macizo</strong>; para 0,5 &lt; |x| ≤ 1 las tangentes crean un <strong>hueco cónico</strong> (arandela).'
+      : 'La franja vertical es <strong>perpendicular</strong> al eje X. Al girar forma una <strong>arandela</strong> de radio exterior <strong>R = 4</strong>, núcleo interior <strong>r = 3x²</strong> y grosor <strong>dx</strong>.';
     dom.formulaShellWrap.style.display = 'none';
     dom.formulaWasherWrap.style.display = 'block';
   }
 
-  // Etiquetas dinámicas de controles y leyendas
   dom.ctrlRotTitle.textContent = `1. Rotación alrededor del eje ${cfg.axis}`;
-  dom.ctrlX0Title.textContent = isWasher ? '2. Posición de la arandela (x₀)' : '2. Posición de la capa muestra (x₀)';
-  dom.ctrlNTitle.textContent = isWasher ? '3. Cantidad de arandelas (suma)' : '3. Cantidad de capas (suma)';
+  dom.ctrlX0Title.textContent = isWasher ? '2. Posición de la pieza (x₀)' : '2. Posición de la capa muestra (x₀)';
+  dom.ctrlNTitle.textContent = isWasher ? '3. Cantidad de piezas (suma)' : '3. Cantidad de capas (suma)';
   dom.btnToggleShells.textContent = isWasher ? 'Ver N arandelas en 3D' : 'Ver N tubos en 3D';
-  dom.chkSampleText.textContent = isWasher ? 'Arandela muestra naranja' : 'Capa muestra naranja';
-  dom.chkNText.textContent = isWasher ? 'Suma de N arandelas 3D' : 'Suma de N tubos 3D';
+  dom.chkSampleText.textContent = isWasher ? 'Pieza muestra destacada' : 'Capa muestra destacada';
+  dom.chkNText.textContent = isWasher ? 'Suma de N piezas 3D' : 'Suma de N tubos 3D';
 
   dom.legAxis2D.textContent = `Eje ${cfg.axis} (giro)`;
   dom.legAxis3D.textContent = `Eje ${cfg.axis} (giro)`;
-  dom.legPiece3D.textContent = isWasher ? 'Arandela (moneda perforada)' : 'Capa cilíndrica (tubo)';
+  dom.legPiece3D.textContent = isWasher ? 'Arandela / disco actual' : 'Capa cilíndrica (tubo)';
 
   if (caseId === 'b') {
     dom.holeIndicator.style.display = 'inline-flex';
     dom.holeIndicator.textContent = '● Hueco cilíndrico (radio 1)';
   } else if (caseId === '2a') {
     dom.holeIndicator.style.display = 'inline-flex';
-    dom.holeIndicator.textContent = '● Hueco parabólico interior (r = 3x²)';
+    dom.holeIndicator.textContent = '● Hueco parabólico (r = 3x²)';
+  } else if (caseId === 'ismai') {
+    dom.holeIndicator.style.display = 'inline-flex';
+    dom.holeIndicator.textContent = '● Dos huecos cónicos (en |x| > 0,5)';
   } else {
     dom.holeIndicator.style.display = 'none';
   }
 
-  // Panel de anatomía inferior
+  // Panel de anatomía
   if (!isWasher) {
     dom.anatomyTitle.textContent = '¿De dónde sale dV = 2πr · h · dx?';
     dom.anatomyDesc.innerHTML =
-      'Al cortar y estirar el tubo naranja se obtiene una placa rectangular de largo <strong>2πr</strong>, alto <strong>h</strong> y grosor <strong>Δx</strong>:';
-    dom.btnAnimateUnroll.style.display = 'inline-flex';
+      'Al cortar y estirar el tubo se obtiene una placa rectangular de largo <strong>2πr</strong>, alto <strong>h</strong> y grosor <strong>Δx</strong>:';
     dom.btnAnimateUnroll.textContent = '✂️ Cortar y extender tubo';
     dom.washerPhaseControls.style.display = 'none';
   } else {
     dom.anatomyTitle.textContent = '¿De dónde sale dV = π(R² − r²) · dx? — Desglose animado';
     dom.anatomyDesc.innerHTML =
-      'Al <strong>disco macizo</strong> (radio <strong>R = 4</strong>, grosor <strong>Δx</strong>) le extraemos el <strong>cilindro interior</strong> (radio <strong>r = 3x₀²</strong>, mismo grosor <strong>Δx</strong>) para obtener la arandela naranja:';
-    dom.btnAnimateUnroll.style.display = 'inline-flex';
-    dom.btnAnimateUnroll.textContent = '▶ Animar desglose';
+      'Observa cómo el <strong>núcleo rojo interior</strong> (hueco) sale en línea recta desde el <strong>centro del disco azul</strong> a lo largo del eje X:';
+    dom.btnAnimateUnroll.textContent = '▶ Animar extracción del hueco';
     dom.washerPhaseControls.style.display = 'flex';
     syncWasherPhaseUI();
   }
@@ -1769,13 +1820,15 @@ function switchCase(caseId) {
   // Tabla comparativa resaltada
   const rows = dom.comparisonTable.querySelectorAll('tbody tr');
   rows.forEach((tr) => {
+    tr.classList.toggle('active-col-ismai', caseId === 'ismai');
     tr.classList.toggle('active-col-a', caseId === 'a');
     tr.classList.toggle('active-col-b', caseId === 'b');
     tr.classList.toggle('active-col-2a', caseId === '2a');
   });
 
-  // Paso a paso
+  // Pasos
   dom.walkthroughTitle.textContent = `Solución Paso a Paso · ${cfg.title}`;
+  dom.stepsCaseIsmai.style.display = caseId === 'ismai' ? 'grid' : 'none';
   dom.stepsCaseA.style.display = caseId === 'a' ? 'grid' : 'none';
   dom.stepsCaseB.style.display = caseId === 'b' ? 'grid' : 'none';
   dom.stepsCase2A.style.display = caseId === '2a' ? 'grid' : 'none';
@@ -1791,6 +1844,7 @@ function switchCase(caseId) {
    EVENTOS Y ANIMACIÓN
    ========================================================================= */
 function bindEvents() {
+  dom.tabIsmai.addEventListener('click', () => switchCase('ismai'));
   dom.tabA.addEventListener('click', () => switchCase('a'));
   dom.tabB.addEventListener('click', () => switchCase('b'));
   dom.tab2A.addEventListener('click', () => switchCase('2a'));
@@ -1884,14 +1938,12 @@ function bindEvents() {
     }
   });
 
-  if (dom.sliderWasherPhase) {
-    dom.sliderWasherPhase.addEventListener('input', (e) => {
-      state.animatingWasher = false;
-      state.washerPhase = Number(e.target.value);
-      syncWasherPhaseUI();
-      drawAnatomyCanvas();
-    });
-  }
+  dom.sliderWasherPhase.addEventListener('input', (e) => {
+    state.animatingWasher = false;
+    state.washerPhase = Number(e.target.value);
+    syncWasherPhaseUI();
+    drawAnatomyCanvas();
+  });
 
   dom.phasePills.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1939,7 +1991,7 @@ function animate(now) {
     const cfg = CASES[state.currentCase];
     const span = cfg.b - cfg.a;
     const margin = span * 0.018;
-    state.x0 += state.scanDirection * dt * (span * 0.32);
+    state.x0 += state.scanDirection * dt * (span * 0.30);
     if (state.x0 >= cfg.b - margin) {
       state.x0 = cfg.b - margin;
       state.scanDirection = -1;
@@ -1961,7 +2013,7 @@ function animate(now) {
   }
 
   if (state.animatingWasher) {
-    state.washerPhase += dt * 0.42; // ~2.4s recorrido completo suave por las 3 fases
+    state.washerPhase += dt * 0.38;
     if (state.washerPhase >= 1) {
       state.washerPhase = 1;
       state.animatingWasher = false;
@@ -1999,7 +2051,7 @@ function initApp() {
   init3D();
   bindEvents();
   setup2DCanvasDragging();
-  switchCase('2a'); // Abrimos directamente en el nuevo Ejercicio 2a para que lo veas al instante
+  switchCase('ismai'); // Abre directamente en el ejercicio de examen de Ismai
   requestAnimationFrame(animate);
 }
 
