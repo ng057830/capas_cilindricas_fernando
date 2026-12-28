@@ -1250,8 +1250,8 @@ function drawAnatomyCanvas() {
     // Parámetros de proyección oblicua (moneda tumbada de canto sobre el eje X)
     const cy = H * 0.50;
     const maxRy = Math.min(68, H * 0.27);
-    const rxRatio = 0.36; // perspectiva de las caras circulares
-    const thickPx = Math.max(24, Math.min(44, 24 + dx * 48)); // grosor visible ("altura" Δx)
+    const rxRatio = 0.32; // perspectiva limpia de las caras circulares
+    const thickPx = Math.max(32, Math.min(54, 30 + dx * 52)); // grosor visible ("altura" Δx)
 
     const outerRy = maxRy;
     const outerRx = outerRy * rxRatio;
@@ -1259,40 +1259,45 @@ function drawAnatomyCanvas() {
     const innerRx = innerRy * rxRatio;
 
     // Posición base izquierda (el disco exterior / arandela)
-    const leftCx = W * 0.30 - thickPx * 0.5;
+    const leftCx = W * 0.29 - thickPx * 0.5;
     // El cilindro interior arranca dentro y se desliza hacia la derecha hasta W * 0.72
     const targetRightCx = W * 0.73 - thickPx * 0.5;
     const innerCx = leftCx + (targetRightCx - leftCx) * tSlide;
 
+    // Helper: traza la silueta cerrada exacta del cuerpo de un cilindro horizontal
+    const traceCylinderBody = (x0, rx, ry) => {
+      ctx.beginPath();
+      ctx.moveTo(x0, cy - ry);
+      ctx.lineTo(x0 + thickPx, cy - ry);
+      // Arco derecho de la cara frontal (de arriba -π/2 a abajo π/2 en sentido horario)
+      ctx.ellipse(x0 + thickPx, cy, rx, ry, 0, -Math.PI / 2, Math.PI / 2, false);
+      ctx.lineTo(x0, cy + ry);
+      // Arco izquierdo de la cara trasera (de abajo π/2 a arriba -π/2 en sentido horario)
+      ctx.ellipse(x0, cy, rx, ry, 0, Math.PI / 2, -Math.PI / 2, false);
+      ctx.closePath();
+    };
+
     // Helper: cilindro sólido horizontal tumbado entre [x0, x0 + thick]
-    const drawSolidDiskX = (x0, ry, bodyFill, faceFill, backFill, strokeCol, alpha = 1) => {
+    const drawSolidDiskX = (x0, ry, bodyTop, bodyMid, bodyBot, faceFill, strokeCol, alpha = 1) => {
       if (ry < 0.8) return;
       const rx = ry * rxRatio;
       ctx.save();
       ctx.globalAlpha = alpha;
 
-      // Cara trasera
-      ctx.beginPath();
-      ctx.ellipse(x0, cy, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fillStyle = backFill;
+      // Cuerpo cilíndrico lateral con sombreado suave 3D (grosor Δx)
+      const grad = ctx.createLinearGradient(0, cy - ry, 0, cy + ry);
+      grad.addColorStop(0, bodyTop);
+      grad.addColorStop(0.42, bodyMid);
+      grad.addColorStop(1, bodyBot);
+
+      traceCylinderBody(x0, rx, ry);
+      ctx.fillStyle = grad;
       ctx.fill();
       ctx.strokeStyle = strokeCol;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.9;
       ctx.stroke();
 
-      // Cuerpo cilíndrico lateral (grosor Δx)
-      ctx.beginPath();
-      ctx.moveTo(x0, cy - ry);
-      ctx.lineTo(x0 + thickPx, cy - ry);
-      ctx.ellipse(x0 + thickPx, cy, rx, ry, 0, -Math.PI / 2, Math.PI / 2, false);
-      ctx.lineTo(x0, cy + ry);
-      ctx.ellipse(x0, cy, rx, ry, 0, Math.PI / 2, -Math.PI / 2, true);
-      ctx.closePath();
-      ctx.fillStyle = bodyFill;
-      ctx.fill();
-      ctx.stroke();
-
-      // Cara delantera
+      // Cara delantera circular (en x0 + thickPx)
       ctx.beginPath();
       ctx.ellipse(x0 + thickPx, cy, rx, ry, 0, 0, Math.PI * 2);
       ctx.fillStyle = faceFill;
@@ -1300,6 +1305,17 @@ function drawAnatomyCanvas() {
       ctx.strokeStyle = strokeCol;
       ctx.lineWidth = 2;
       ctx.stroke();
+
+      // Línea punteada sutil de la cara trasera oculta (para reforzar la idea de 3D)
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = strokeCol;
+      ctx.globalAlpha = alpha * 0.35;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(x0, cy, rx, ry, 0, -Math.PI / 2, Math.PI / 2, false);
+      ctx.stroke();
+      ctx.restore();
 
       ctx.restore();
     };
@@ -1309,48 +1325,28 @@ function drawAnatomyCanvas() {
       const rxOut = rOutY * rxRatio;
       const rxIn = rInY * rxRatio;
 
-      // Mezcla suave de color: morado/azul (disco macizo) -> naranja (arandela final)
+      // Mezcla suave de color: morado (disco macizo) -> naranja (arandela final)
       const mix = (a, b, t) => Math.round(a + (b - a) * t);
-      const bodyCol = `rgba(${mix(124, 245, blendOrange)}, ${mix(58, 158, blendOrange)}, ${mix(237, 11, blendOrange)}, 0.88)`;
-      const faceCol = `rgba(${mix(167, 251, blendOrange)}, ${mix(139, 191, blendOrange)}, ${mix(250, 36, blendOrange)}, 0.94)`;
-      const strokeCol = blendOrange > 0.4 ? '#b45309' : '#6d28d9';
+      const bodyTop = `rgb(${mix(167, 253, blendOrange)}, ${mix(139, 186, blendOrange)}, ${mix(250, 116, blendOrange)})`;
+      const bodyMid = `rgb(${mix(124, 245, blendOrange)}, ${mix(58, 158, blendOrange)}, ${mix(237, 11, blendOrange)})`;
+      const bodyBot = `rgb(${mix(91, 180, blendOrange)}, ${mix(33, 83, blendOrange)}, ${mix(182, 9, blendOrange)})`;
+      const faceCol = `rgb(${mix(196, 253, blendOrange)}, ${mix(181, 224, blendOrange)}, ${mix(253, 71, blendOrange)})`;
+      const strokeCol = blendOrange > 0.45 ? '#b45309' : '#5b21b6';
 
-      // Pared interior del agujero (solo si ya empezó a salir el cilindro rojo y rInY > 1)
-      if (rInY > 1 && blendOrange > 0.05) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(x0, cy, rxIn, rInY, 0, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(225, 29, 72, 0.14)';
-        ctx.fill();
+      // 1) Cuerpo exterior del cilindro/arandela con gradiente 3D
+      const grad = ctx.createLinearGradient(0, cy - rOutY, 0, cy + rOutY);
+      grad.addColorStop(0, bodyTop);
+      grad.addColorStop(0.42, bodyMid);
+      grad.addColorStop(1, bodyBot);
 
-        // Túnel interior (mitad superior más oscura para dar profundidad)
-        ctx.beginPath();
-        ctx.moveTo(x0, cy - rInY);
-        ctx.lineTo(x0 + thickPx, cy - rInY);
-        ctx.ellipse(x0 + thickPx, cy, rxIn, rInY, 0, -Math.PI / 2, Math.PI / 2, false);
-        ctx.lineTo(x0, cy + rInY);
-        ctx.ellipse(x0, cy, rxIn, rInY, 0, Math.PI / 2, -Math.PI / 2, true);
-        ctx.closePath();
-        ctx.fillStyle = `rgba(120, 53, 15, ${0.28 * blendOrange})`;
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // Cuerpo exterior del disco/arandela
-      ctx.beginPath();
-      ctx.moveTo(x0, cy - rOutY);
-      ctx.lineTo(x0 + thickPx, cy - rOutY);
-      ctx.ellipse(x0 + thickPx, cy, rxOut, rOutY, 0, -Math.PI / 2, Math.PI / 2, false);
-      ctx.lineTo(x0, cy + rOutY);
-      ctx.ellipse(x0, cy, rxOut, rOutY, 0, Math.PI / 2, -Math.PI / 2, true);
-      ctx.closePath();
-      ctx.fillStyle = bodyCol;
+      traceCylinderBody(x0, rxOut, rOutY);
+      ctx.fillStyle = grad;
       ctx.fill();
       ctx.strokeStyle = strokeCol;
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Cara frontal con agujero recortado (regla evenodd)
+      // 2) Cara frontal con agujero recortado (regla evenodd)
       ctx.beginPath();
       ctx.ellipse(x0 + thickPx, cy, rxOut, rOutY, 0, 0, Math.PI * 2, false);
       if (rInY > 1 && blendOrange > 0.05) {
@@ -1359,14 +1355,53 @@ function drawAnatomyCanvas() {
       ctx.fillStyle = faceCol;
       ctx.fill('evenodd');
 
-      // Borde exterior
+      // 3) Interior del agujero (recortado exactamente dentro del hueco frontal para ver el espesor Δx)
+      if (rInY > 1 && blendOrange > 0.05) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(x0 + thickPx, cy, rxIn, rInY, 0, 0, Math.PI * 2);
+        ctx.clip();
+
+        // Fondo claro del agujero (se ve a través)
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(x0 + thickPx - rxIn - 2, cy - rInY - 2, rxIn * 2 + 4, rInY * 2 + 4);
+
+        // Pared interior del túnel (elipse trasera desplazada thickPx a la izquierda)
+        const innerGrad = ctx.createLinearGradient(0, cy - rInY, 0, cy + rInY);
+        innerGrad.addColorStop(0, `rgba(120, 53, 15, ${0.42 * blendOrange})`);
+        innerGrad.addColorStop(0.55, `rgba(217, 119, 6, ${0.24 * blendOrange})`);
+        innerGrad.addColorStop(1, `rgba(251, 191, 36, ${0.32 * blendOrange})`);
+
+        ctx.beginPath();
+        ctx.ellipse(x0, cy, rxIn, rInY, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fill();
+
+        // Sombra lateral del túnel dentro del agujero
+        ctx.beginPath();
+        ctx.ellipse(x0 + thickPx, cy, rxIn, rInY, 0, 0, Math.PI * 2, false);
+        ctx.ellipse(x0, cy, rxIn, rInY, 0, 0, Math.PI * 2, true);
+        ctx.fillStyle = innerGrad;
+        ctx.fill('evenodd');
+
+        // Borde trasero interior sutil
+        ctx.beginPath();
+        ctx.ellipse(x0, cy, rxIn, rInY, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(180, 83, 9, ${0.55 * blendOrange})`;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // 4) Borde exterior frontal limpio
       ctx.beginPath();
       ctx.ellipse(x0 + thickPx, cy, rxOut, rOutY, 0, 0, Math.PI * 2);
       ctx.strokeStyle = strokeCol;
       ctx.lineWidth = 2.1;
       ctx.stroke();
 
-      // Borde interior del agujero
+      // 5) Borde interior del agujero en rojo
       if (rInY > 1 && blendOrange > 0.05) {
         ctx.beginPath();
         ctx.ellipse(x0 + thickPx, cy, rxIn, rInY, 0, 0, Math.PI * 2);
@@ -1446,10 +1481,11 @@ function drawAnatomyCanvas() {
         drawSolidDiskX(
           innerCx,
           innerRy,
-          'rgba(244, 63, 94, 0.72)',
-          'rgba(251, 113, 133, 0.88)',
-          'rgba(225, 29, 72, 0.55)',
+          '#fda4af',
+          '#f43f5e',
           '#be123c',
+          '#fecdd3',
+          '#9f1239',
           0.35 + 0.65 * tMark
         );
       } else {
